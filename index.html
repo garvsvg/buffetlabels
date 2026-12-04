@@ -6,11 +6,14 @@
 <title>NS buffet labels</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 /* ---------- NS Web App design language (Figma: NS Web App / Updates) ---------- */
+/* Suisse Works is a licensed font: put SuisseWorks-Medium.woff2 in /fonts. Until then, Georgia is used. */
+@font-face { font-family: "Suisse Works"; font-style: normal; font-weight: 500; font-display: swap;
+  src: local("Suisse Works Medium"), local("SuisseWorks-Medium"), url("/fonts/SuisseWorks-Medium.woff2") format("woff2"), url("/fonts/SuisseWorks-Medium.woff") format("woff"); }
 :root {
   --white: #FFFFFF;
   --iron-25: #FCFBFC; --iron-50: #FAFAFA; --iron-100: #F4F4F5; --iron-200: #E4E4E7; --iron-300: #D1D1D6;
@@ -22,7 +25,7 @@
   --shadow-xs: 0 1px 2px rgba(10, 13, 18, .05);
   --shadow-lg: 0 12px 16px -4px rgba(10, 13, 18, .08), 0 4px 6px -2px rgba(10, 13, 18, .03), 0 2px 2px -1px rgba(10, 13, 18, .04);
   --btn-dark-inset: inset 0 -3px 0 0 #000000, inset 0 3px 0 0 rgba(255, 255, 255, .15);
-  --serif: "Suisse Works", "Source Serif 4", Georgia, serif;
+  --serif: "Suisse Works", Georgia, serif;
   --veg: #13703A; --dairy: #6C2C88; --nonveg: #8A1A14;
   --paper: #FFFFFF; --paper-ink: #131316; --paper-muted: #6B6B6B; --paper-chip: #F3F2EF;
   color-scheme: light;
@@ -67,10 +70,15 @@ button { cursor: pointer; }
 .langmenu button:hover, .langmenu button[aria-checked="true"] { background: var(--iron-100); }
 
 /* First-open language picker */
-.langpick { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--white); }
-.langpick-in { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
-.langpick-h { font-family: var(--serif); font-weight: 500; font-size: 24px; line-height: 1.4; margin: 0 0 12px; text-align: center; color: var(--text-primary); }
-.langpick-in .btn { justify-content: center; }
+.langpick { min-height: 100vh; background: var(--white); }
+.gate { max-width: 715px; margin: 0 auto; padding: 32px 16px 120px; }
+.langopts { display: flex; flex-direction: column; gap: 12px; }
+.langopt { display: flex; align-items: center; gap: 12px; width: 100%; height: 64px; padding: 0 20px; border: 1px solid var(--iron-300); border-radius: 16px; background: var(--white); color: var(--iron-900); font-weight: 600; font-size: 16px; line-height: 24px; text-align: left; }
+.langopt::after { content: ""; margin-left: auto; width: 20px; height: 20px; background: var(--iron-500); -webkit-mask: var(--i-arrow-right) center / 20px no-repeat; mask: var(--i-arrow-right) center / 20px no-repeat; }
+.langopt:hover { background: var(--iron-50); border-color: var(--iron-400); }
+.pin-form { display: flex; flex-direction: column; gap: 12px; }
+.pin-form .lede { margin-bottom: 20px; }
+.pin-form .pin-input { font-size: 20px; letter-spacing: .2em; }
 
 /* Type */
 h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.4; margin: 0 0 16px; color: var(--text-primary); letter-spacing: 0; }
@@ -160,9 +168,9 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .toolbar .btn { min-height: 48px; padding: 8px 22px; }
 .grid { display: flex; flex-direction: column; gap: 24px; }
-.slot { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--iron-300); border-radius: 16px; background: var(--iron-50); width: max-content; max-width: 100%; }
-.slot .lbl { box-shadow: 0 0 0 1px var(--iron-200), var(--shadow-xs); }
-.ctrl { display: flex; flex-direction: column; gap: 4px; max-width: 100mm; }
+.slot { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--iron-300); border-radius: 16px; background: var(--iron-50); }
+.slot .lbl { zoom: var(--z, 1); box-shadow: 0 0 0 1px var(--iron-200), var(--shadow-xs); }
+.ctrl { display: flex; flex-direction: column; gap: 4px; }
 .ctrl .ru { color: var(--iron-600); font-size: 14px; line-height: 20px; }
 .ctrl .flag { color: var(--warning-600); font-size: 14px; line-height: 20px; font-weight: 500; width: auto; height: auto; border-radius: 0; box-shadow: none; display: block; }
 
@@ -206,11 +214,15 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
 </head>
 <body>
 <div class="langpick" id="langpick" hidden>
-  <div class="langpick-in">
-    <p class="langpick-h"><span lang="ru">Выберите язык</span><br><span lang="kk">Тілді таңдаңыз</span><br><span lang="en">Choose a language</span></p>
-    <button class="btn primary big" type="button" data-l="ru" lang="ru">Русский</button>
-    <button class="btn primary big" type="button" data-l="kk" lang="kk">Қазақша</button>
-    <button class="btn primary big" type="button" data-l="en" lang="en">English</button>
+  <header class="nsnav"><div class="nsnav-in" id="langpick-nav"></div></header>
+  <div class="gate">
+    <h1><span lang="ru">Язык</span> · <span lang="kk">Тіл</span> · <span lang="en">Language</span></h1>
+    <p class="lede"><span lang="ru">Выберите язык.</span> <span lang="kk">Тілді таңдаңыз.</span> <span lang="en">Choose a language.</span></p>
+    <div class="langopts">
+      <button class="langopt" type="button" data-l="ru" lang="ru">Русский</button>
+      <button class="langopt" type="button" data-l="kk" lang="kk">Қазақша</button>
+      <button class="langopt" type="button" data-l="en" lang="en">English</button>
+    </div>
   </div>
 </div>
 <div id="app">
@@ -309,13 +321,15 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
     var T = PIN_TEXT[l] || PIN_TEXT.ru;
     var box = document.createElement('div');
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.style.cssText = 'position:fixed;inset:0;z-index:100;background:var(--white);display:flex;align-items:center;justify-content:center;padding:24px 16px;';
-    box.innerHTML = '<form style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px">' +
-      '<p style="font-family:var(--serif);font-size:28px;line-height:1.4;font-weight:500;margin:0;text-align:center;color:var(--text-primary)"></p><p class="pin-hint" style="margin:0 0 12px;color:var(--iron-600);text-align:center"></p>' +
-      '<input type="password" inputmode="numeric" autocomplete="current-password" class="pin-input" style="font-size:20px;text-align:center;letter-spacing:.2em" required>' +
+    box.style.cssText = 'position:fixed;inset:0;z-index:100;background:var(--white);overflow:auto;';
+    box.innerHTML = '<header class="nsnav"><div class="nsnav-in"></div></header>' +
+      '<form class="gate pin-form"><h1 style="margin:0"></h1><p class="lede pin-hint"></p>' +
+      '<input type="password" inputmode="numeric" autocomplete="current-password" class="pin-input" required>' +
       '<p class="err" role="alert" style="margin:0"' + (wrong ? '' : ' hidden') + '></p>' +
-      '<button class="btn primary big" type="submit" style="margin-top:0"></button></form>';
-    box.querySelector('p').textContent = T[0];
+      '<button class="btn primary big arrow" type="submit"></button></form>';
+    var logo = document.querySelector('#app .nslogo');
+    if (logo) box.querySelector('.nsnav-in').appendChild(logo.cloneNode(true));
+    box.querySelector('h1').textContent = T[0];
     box.querySelector('.pin-hint').textContent = T[1];
     box.querySelector('.err').textContent = T[3];
     box.querySelector('button').textContent = T[2];
@@ -1105,6 +1119,7 @@ const FLAGS = {
 };
 const LANGS = [['en', 'English', 'Eng'], ['kk', 'Қазақша', 'Қаз'], ['ru', 'Русский', 'Рус']];
 $('#lang-menu').innerHTML = LANGS.map(([l, name]) => '<button type="button" role="menuitemradio" data-l="' + l + '" lang="' + l + '">' + FLAGS[l] + '<span>' + name + '</span></button>').join('');
+$('#langpick-nav').appendChild($('#app .nslogo').cloneNode(true));
 document.querySelectorAll('#langpick button').forEach((b) => { const L = LANGS.find((x) => x[0] === b.dataset.l); b.innerHTML = FLAGS[L[0]] + '<span>' + L[1] + '</span>'; });
 function closeLangMenu(focusBtn) { $('#lang-menu').hidden = true; $('#lang-btn').setAttribute('aria-expanded', 'false'); if (focusBtn) $('#lang-btn').focus(); }
 $('#lang-btn').onclick = (e) => {
@@ -1214,6 +1229,15 @@ function labelHTML(m, editable) {
     '</div>';
 }
 
+// Preview labels scale up to fill the column. The PDF still prints them at 100 x 80 mm.
+function zoomLabels(grid) {
+  const s = grid.querySelector('.slot'); if (!s) return;
+  const cs = getComputedStyle(s);
+  const w = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  if (w > 0) grid.style.setProperty('--z', (w / (100 * 96 / 25.4)).toFixed(4));
+}
+addEventListener('resize', () => { const g = document.getElementById('l-grid'); if (g) zoomLabels(g); });
+
 function fitLabels(root) {
   root.querySelectorAll('.lbl').forEach((l) => {
     const b = l.querySelector('.body');
@@ -1266,6 +1290,7 @@ function renderLabels() {
     slot.appendChild(ctrl);
     grid.appendChild(slot);
   });
+  zoomLabels(grid);
   fitLabels(grid);
 }
 
