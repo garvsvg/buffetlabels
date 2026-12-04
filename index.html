@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NS buffet labels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #ECECE9; --surface: #FFFFFF; --ink: #161616; --muted: #5E5E5A; --line: #D6D5D0;
+  --chip: #F1F0EC; --chip-on: #161616; --chip-on-ink: #FFFFFF;
+  --veg: #13703A; --dairy: #6C2C88; --nonveg: #8A1A14; --warn: #8A5A00; --warn-bg: #FFF4D6;
+  --paper: #FFFFFF; --paper-ink: #131316; --paper-muted: #6B6B6B; --paper-chip: #F3F2EF;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1B1B1A; --surface: #252524; --ink: #EDEDEA; --muted: #A4A39D; --line: #3B3B38;
+    --chip: #30302E; --chip-on: #EDEDEA; --chip-on-ink: #161616; --warn: #F2C75C; --warn-bg: #3A3220;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1B1B1A; --surface: #252524; --ink: #EDEDEA; --muted: #A4A39D; --line: #3B3B38;
+  --chip: #30302E; --chip-on: #EDEDEA; --chip-on-ink: #161616; --warn: #F2C75C; --warn-bg: #3A3220;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.45; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 120px; }
+
+.topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+.topbar-r { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.topbar .back { margin-bottom: 0; }
+.langdd { position: relative; }
+.langbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px 8px 9px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-weight: 500; }
+.langbtn::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-left: 2px; }
+.langbtn:hover, .langbtn[aria-expanded="true"] { border-color: var(--ink); }
+.flag { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex: none; display: inline-flex; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); }
+.flag svg { width: 100%; height: 100%; display: block; }
+.langmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14); display: flex; flex-direction: column; gap: 2px; }
+.langmenu[hidden] { display: none; }
+.langmenu button { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px 12px; border-radius: 10px; font-size: 16px; text-align: left; }
+.langmenu button:hover, .langmenu button[aria-checked="true"] { background: var(--chip); }
+.langpick-in .btn.big { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.alg { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E0A000; flex: none; }
+@media (max-width: 520px) {
+  .topbar, .topbar-r { gap: 8px; }
+  .tabs { padding: 3px; gap: 2px; }
+  .tabs a { padding: 9px 9px; font-size: 14px; }
+  .topbar .back { padding: 8px 10px 8px 9px; font-size: 14px; gap: 5px; }
+  .langbtn { padding: 6px 9px 6px 6px; gap: 5px; font-size: 14px; }
+  .langbtn::after { margin-left: 0; }
+  .flag { width: 22px; height: 22px; }
+}
+.flabel { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+#k-new-date { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.alg-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; width: max-content; }
+.seg.lang button { padding: 7px 10px; font-size: 14px; }
+.langpick { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.langpick-in { width: 100%; max-width: 360px; display: flex; flex-direction: column; }
+.langpick-in .btn.big { margin-top: 12px; }
+.langpick-h { font-size: 20px; font-weight: 600; line-height: 1.4; margin: 0 0 8px; text-align: center; }
+.tabs a { text-decoration: none; padding: 8px 14px; border-radius: 8px; font-weight: 500; color: var(--muted); }
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+h1 { font-size: 28px; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.01em; }
+.khead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.khead .seg button { padding: 6px 10px; font-size: 14px; }
+.lede { color: var(--muted); margin: 0 0 20px; max-width: 60ch; }
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; font-weight: 500; }
+
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 9px 14px; border-radius: 7px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.when { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.when input[type="date"] { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+.card h2 { font-size: 18px; margin: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.list-h { font-size: 16px; font-weight: 600; margin: 24px 0 10px; }
+.empty { color: var(--muted); margin: 8px 0; }
+
+.mcard { display: flex; flex-wrap: wrap; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.mcard:not(.editing):hover { border-color: var(--ink); }
+.mrow-main { flex: 1; min-width: 200px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; text-align: left; background: none; border: 0; padding: 14px 16px; border-radius: 12px; }
+.mrow-acts { display: flex; gap: 2px; padding: 0 10px; }
+.mconfirm { flex-basis: 100%; border-top: 1px solid var(--line); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mconfirm p { margin: 0; flex-basis: 100%; font-weight: 500; }
+.btn.danger { background: var(--nonveg); border-color: var(--nonveg); color: #FFFFFF; }
+.medit { flex-basis: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.medit label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.medit input[type="text"] { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.medit input[type="date"] { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.medit .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.medit .err { margin: 0; }
+.mrow-t { font-weight: 600; font-size: 17px; }
+.mrow-tag { font-size: 13px; font-weight: 600; background: var(--chip); border-radius: 999px; padding: 2px 8px; }
+.mrow-s { color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 10px 16px 10px 12px; margin-bottom: 16px; font-weight: 600; }
+.back::before { content: "←"; font-weight: 500; }
+.back:hover { border-color: var(--ink); }
+.menu-title { font-size: 22px; margin: 0 0 16px; }
+.linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 4px; }
+
+.item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.item.editing { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.item-name { font-weight: 600; font-size: 18px; line-height: 1.3; }
+.item-ing { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.item-acts { display: flex; gap: 2px; flex: none; }
+
+.name-in { width: 100%; font-size: 24px; font-weight: 600; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.grp { margin-top: 18px; }
+.grp h3 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; background: var(--chip); border-radius: 999px; padding: 8px 14px 8px 10px; font-weight: 500; min-height: 42px; }
+.pick svg { width: 22px; height: 22px; flex: none; stroke: currentColor; }
+.pick[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); }
+.other-in { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.err { color: var(--warn); font-weight: 500; margin: 12px 0 0; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 11px 16px; font-weight: 600; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.big { width: 100%; margin-top: 18px; padding: 14px 16px; font-size: 17px; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.bar-in { max-width: 880px; margin: 0 auto; }
+.status { color: var(--muted); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.note { color: var(--muted); margin: 0 0 20px; }
+.grid { display: flex; flex-wrap: wrap; gap: 28px; }
+.slot { display: flex; flex-direction: column; gap: 10px; }
+.slot .lbl { box-shadow: 0 0 0 1px var(--line); }
+.ctrl { display: flex; flex-direction: column; gap: 6px; max-width: 100mm; }
+.ctrl .seg button { padding: 6px 10px; font-size: 14px; }
+.ctrl .ru { color: var(--muted); font-size: 14px; }
+.ctrl .flag { color: var(--warn); font-size: 14px; font-weight: 500; }
+
+/* ---------- Label: 100 x 80 mm, mirrors the Figma "Food label" component ---------- */
+.lbl { --s: 1; --n: 1; width: 100mm; height: 80mm; background: var(--paper); color: var(--paper-ink); display: flex; flex-direction: column; overflow: hidden; font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
+.lbl .band { display: flex; align-items: center; gap: 2mm; padding: 2.6mm 5.2mm; color: #FFFFFF; }
+.lbl.vegan .band { background: var(--veg); }
+.lbl.dairy .band { background: var(--dairy); }
+.lbl.nonveg .band { background: var(--nonveg); }
+.lbl .mark { width: 5.2mm; height: 5.2mm; flex: none; }
+.lbl .diet { font-weight: 700; font-size: 3.4mm; letter-spacing: .08em; line-height: 1; }
+.lbl .body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 2.4mm; padding: 4.8mm 5.2mm 5.2mm; }
+.lbl .name { font-weight: 700; font-size: calc(8.8mm * var(--n)); line-height: 1.08; letter-spacing: -0.015em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; outline: none; }
+.lbl .name[contenteditable="true"]:focus { box-shadow: 0 0 0 0.4mm #3b82f6; border-radius: 1mm; }
+.lbl .name.untranslated { color: var(--paper-muted); }
+.lbl .ing-h { font-weight: 600; font-size: 3.2mm; letter-spacing: .1em; color: var(--paper-muted); margin: 0 0 2.8mm; line-height: 1.21; }
+.lbl .chips { display: flex; flex-wrap: wrap; gap: calc(1.6mm * var(--s)); }
+.lbl .chip { display: inline-flex; align-items: center; gap: calc(1.4mm * var(--s)); padding: calc(1.2mm * var(--s)) calc(2.8mm * var(--s)) calc(1.2mm * var(--s)) calc(1.6mm * var(--s)); background: var(--paper-chip); border-radius: 99mm; font-weight: 500; font-size: calc(4.8mm * var(--s)); line-height: 1.1; color: #1F1F1F; }
+.lbl .chip svg { width: calc(5.6mm * var(--s)); height: calc(5.6mm * var(--s)); flex: none; }
+#pdf-stage { position: fixed; left: -10000px; top: 0; display: flex; flex-direction: column; gap: 10mm; background: #FFFFFF; }
+.item.added { animation: added 2s ease-out; }
+@keyframes added { 0%, 40% { border-color: var(--veg); box-shadow: 0 0 0 2px var(--veg); } 100% { border-color: var(--line); box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .item.added { border-color: var(--veg); } }
+</style>
+</head>
+<body>
+<div class="langpick" id="langpick" hidden>
+  <div class="langpick-in">
+    <p class="langpick-h"><span lang="ru">Выберите язык</span><br><span lang="kk">Тілді таңдаңыз</span><br><span lang="en">Choose a language</span></p>
+    <button class="btn primary big" type="button" data-l="ru" lang="ru">Русский</button>
+    <button class="btn primary big" type="button" data-l="kk" lang="kk">Қазақша</button>
+    <button class="btn primary big" type="button" data-l="en" lang="en">English</button>
+  </div>
+</div>
+<div class="wrap" id="app">
+  <div class="topbar">
+    <button class="back" id="back" type="button" hidden></button>
+    <div class="topbar-r">
+      <div class="langdd">
+        <button class="langbtn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu"></button>
+        <div class="langmenu" id="lang-menu" role="menu" aria-label="Language / Язык / Тіл" hidden></div>
+      </div>
+      <nav class="tabs" aria-label="Views">
+        <a href="#kitchen" id="tab-kitchen"></a>
+        <a href="#labels" id="tab-labels"></a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Kitchen view (Russian, with English preview) -->
+  <section id="view-kitchen" hidden>
+    <h1 id="k-title"></h1>
+    <p class="lede" id="k-lede"></p>
+    <p class="banner" id="k-banner" hidden></p>
+
+    <div id="k-home">
+      <section class="card" aria-labelledby="k-new-title">
+        <h2 id="k-new-title"></h2>
+        <label class="flabel" for="k-new-name" id="k-new-name-l"></label>
+        <input type="text" class="other-in" id="k-new-name" maxlength="60" autocomplete="off">
+        <label class="flabel" for="k-new-date" id="k-new-date-l"></label>
+        <input type="date" id="k-new-date">
+        <p class="err" id="k-new-err" role="alert" hidden></p>
+        <button class="btn primary big" id="k-new-go" type="button"></button>
+      </section>
+      <h2 class="list-h" id="k-menus-h"></h2>
+      <div id="k-menus"></div>
+    </div>
+
+    <div id="k-menu" hidden>
+      <h2 class="menu-title" id="k-menu-title"></h2>
+      <div id="k-list"></div>
+      <button class="btn primary big" id="k-open" type="button"></button>
+      <section class="card" id="k-composer" aria-labelledby="k-comp-title" hidden>
+        <div class="card-head"><h2 id="k-comp-title"></h2><button class="linkbtn" id="k-cancel" type="button" hidden></button></div>
+        <div id="k-form"></div>
+        <p class="err" id="k-err" role="alert" hidden></p>
+        <button class="btn primary big" id="k-commit" type="button"></button>
+      </section>
+      <button class="btn big" id="k-to-labels" type="button" hidden></button>
+      <div class="bar"><div class="bar-in"><span class="status" id="k-status" role="status" aria-live="polite"></span></div></div>
+    </div>
+  </section>
+
+  <!-- Labels view (English) -->
+  <section id="view-labels" hidden>
+    <h1 id="l-title"></h1>
+    <p class="lede" id="l-lede"></p>
+    <p class="banner" id="l-banner" hidden></p>
+    <div id="l-home">
+      <h2 class="list-h" id="l-menus-h"></h2>
+      <div id="l-menus"></div>
+    </div>
+    <div id="l-menu" hidden>
+      <h2 class="menu-title" id="l-menu-title"></h2>
+      <div class="toolbar"><button class="btn primary" id="l-pdf" type="button"></button></div>
+      <p class="note" id="l-status" role="status" aria-live="polite"></p>
+      <div class="grid" id="l-grid"></div>
+    </div>
+  </section>
+</div>
+<div id="pdf-stage" aria-hidden="true"></div>
+
+<script>
+/* ---------- Vercel adapter: replaces Claude's storage, translation and download with this site's /api ---------- */
+(function () {
+  "use strict";
+  var PIN_KEY = 'ns-pin';
+  var getPin = function () { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } };
+  var PIN_TEXT = {
+    ru: ['Введите PIN-код', 'PIN-код дала команда NS.', 'Войти', 'Неверный PIN-код.'],
+    kk: ['PIN кодын енгізіңіз', 'PIN кодын NS командасы береді.', 'Кіру', 'PIN коды қате.'],
+    en: ['Enter the PIN', 'The NS team gives you the PIN.', 'Continue', 'Wrong PIN.']
+  };
+  var pinShown = false;
+  function askPin(wrong) {
+    if (pinShown) return;
+    var l = ''; try { l = localStorage.getItem('ns-lang') || ''; } catch (e) {}
+    var pick = document.getElementById('langpick');
+    if (!l && pick && !pick.hidden) { setTimeout(function () { askPin(wrong); }, 300); return; }
+    pinShown = true;
+    l = l || 'ru';
+    var T = PIN_TEXT[l] || PIN_TEXT.ru;
+    var box = document.createElement('div');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;';
+    box.innerHTML = '<form style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px">' +
+      '<p style="font-size:20px;font-weight:600;margin:0;text-align:center"></p><p class="pin-hint" style="margin:0;color:var(--muted);text-align:center"></p>' +
+      '<input type="password" inputmode="numeric" autocomplete="current-password" class="other-in" style="font-size:20px;text-align:center" required>' +
+      '<p class="err" role="alert" style="margin:0"' + (wrong ? '' : ' hidden') + '></p>' +
+      '<button class="btn primary big" type="submit" style="margin-top:0"></button></form>';
+    box.querySelector('p').textContent = T[0];
+    box.querySelector('.pin-hint').textContent = T[1];
+    box.querySelector('.err').textContent = T[3];
+    box.querySelector('button').textContent = T[2];
+    box.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var v = box.querySelector('input').value.trim();
+      if (!v) return;
+      try { localStorage.setItem(PIN_KEY, v); } catch (err) {}
+      location.reload();
+    };
+    document.body.appendChild(box);
+    setTimeout(function () { box.querySelector('input').focus(); }, 0);
+  }
+
+  async function call(path, body) {
+    var r;
+    try {
+      r = await fetch(path, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', 'x-app-pin': getPin() },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store'
+      });
+    } catch (e) { throw { code: 'unavailable' }; }
+    if (r.status === 401) { askPin(!!getPin()); throw { code: 'unauthenticated' }; }
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw { code: j.error || 'unavailable' };
+    return j;
+  }
+
+  var listeners = [];
+  var polling = false;
+  async function poll(onError) {
+    try {
+      var j = await call('/api/menus');
+      var snap = { metadata: { fromCache: false }, docs: (j.menus || []).map(function (m) { return { id: m.id, exists: true, data: function () { return m.data; } }; }) };
+      listeners.forEach(function (l) { l(snap); });
+      return true;
+    } catch (e) { if (onError && e.code !== 'unauthenticated') onError(e); return false; }
+  }
+  function refresh() { return poll(); }
+
+  var db = {
+    collection: function () {
+      var q = {
+        orderBy: function () { return q; },
+        limit: function () { return q; },
+        onSnapshot: function (next, err) {
+          listeners.push(next);
+          if (!polling) {
+            polling = true;
+            var first = true;
+            var tick = async function () {
+              await poll(first ? err : null);
+              first = false;
+              setTimeout(tick, document.hidden ? 20000 : 5000);
+            };
+            tick();
+          }
+          return function () { listeners = listeners.filter(function (l) { return l !== next; }); };
+        }
+      };
+      return q;
+    },
+    doc: function (path) {
+      var id = String(path).split('/')[1];
+      return {
+        set: function (data) { return call('/api/menus', { op: 'set', id: id, data: data }).then(refresh); },
+        update: function (patch) { return call('/api/menus', { op: 'update', id: id, patch: patch }).then(refresh); },
+        delete: function () { return call('/api/menus', { op: 'delete', id: id }).then(refresh); }
+      };
+    }
+  };
+
+  var sample = {
+    json: async function (prompt) {
+      var at = prompt.lastIndexOf('Menu:\n');
+      var dishes = JSON.parse(prompt.slice(at + 6));
+      var j = await call('/api/translate', { dishes: dishes });
+      return j.json;
+    }
+  };
+
+  var downloads = {
+    save: async function (req) {
+      var blob = req.data instanceof Blob ? req.data : new Blob([req.data]);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = req.filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      return {};
+    }
+  };
+
+  var user = { can: async function () { return true; } };
+  var services = { db: db, sample: sample, downloads: downloads, user: user };
+  window.claude = { use: async function (n) { return services[n] || null; } };
+})();
+</script>
+<script>
+"use strict";
+/* ---------- Icons (same set as the Figma file) ---------- */
+const ICONS = {
+  chicken: '<path d="M15.4 15.63a7.875 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23"/><path d="m8.29 12.71-2.6 2.6a2.5 2.5 0 1 0-1.65 4.65A2.5 2.5 0 1 0 8.7 18.3l2.59-2.59"/>',
+  beef: '<circle cx="12.5" cy="8.5" r="2.5"/><path d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/>',
+  pork: '<path d="M13.144 21.144A7.274 10.445 45 1 0 2.856 10.856"/><path d="M13.144 21.144A7.274 4.365 45 0 0 2.856 10.856a7.274 4.365 45 0 0 10.288 10.288"/><path d="M16.565 10.435 18.6 8.4a2.501 2.501 0 1 0 1.65-4.65 2.5 2.5 0 1 0-4.66 1.66l-2.024 2.025"/><path d="m8.5 16.5-1-1"/>',
+  fish: '<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/><path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4"/><path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"/>',
+  shellfish: '<path d="M14 11a2 2 0 1 1-4 0 4 4 0 0 1 8 0 6 6 0 0 1-12 0 8 8 0 0 1 16 0 10 10 0 1 1-20 0 11.93 11.93 0 0 1 2.42-7.22 2 2 0 1 1 3.16 2.44"/>',
+  egg: '<path d="M12 22c6.23-.05 7.87-5.57 7.5-10-.36-4.34-3.95-9.96-7.5-10-3.55.04-7.14 5.66-7.5 10-.37 4.43 1.27 9.95 7.5 10z"/>',
+  tofu: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M4 7.5 12 12l8-4.5"/><path d="M12 12v9"/>',
+  paneer: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',
+  lentils: '<path d="M3 13a9 8 0 0 0 18 0Z"/><path d="M7 21h10"/><circle cx="6.5" cy="10.2" r="1.4"/><circle cx="10.2" cy="10.2" r="1.4"/><circle cx="13.8" cy="10.2" r="1.4"/><circle cx="17.5" cy="10.2" r="1.4"/><circle cx="8.3" cy="7" r="1.4"/><circle cx="12" cy="7" r="1.4"/><circle cx="15.7" cy="7" r="1.4"/><circle cx="10.2" cy="3.8" r="1.4"/><circle cx="13.8" cy="3.8" r="1.4"/>',
+  chickpeas: '<circle cx="8.5" cy="9" r="5"/><circle cx="15.5" cy="15.5" r="5"/><path d="M6.5 7c.9-.7 2-.9 3.2-.6"/><path d="M13.5 13.5c.9-.7 2-.9 3.2-.6"/>',
+  beans: '<path d="M10.165 6.598C9.954 7.478 9.64 8.36 9 9c-.64.64-1.521.954-2.402 1.165A6 6 0 0 0 8 22c7.732 0 14-6.268 14-14a6 6 0 0 0-11.835-1.402Z"/><path d="M5.341 10.62a4 4 0 1 0 5.279-5.28"/>',
+  rice: '<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M5.5 12a6.5 5.5 0 0 1 13 0"/><path d="M10 8.5h.01"/><path d="M13.5 7.5h.01"/><path d="M12 10h.01"/>',
+  noodles: '<path d="M3 12a9 9 0 0 0 18 0Z"/><path d="M7 21h10"/><path d="M13 2 9 10"/><path d="M18 3 12 10"/><path d="M6 12c0-1.5.8-2.5 2-2.5s1.5 1 2.5 1 1.5-1 2.5-1 1.5 1 2.5 1 2 1 2 2"/>',
+  bread: '<path d="M4 11.5A3.5 3.5 0 0 1 6.5 4h11A3.5 3.5 0 0 1 20 11.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M9 8.5c1 .5 1.5 1.3 1.5 2.5"/><path d="M14 8.5c1 .5 1.5 1.3 1.5 2.5"/>',
+  wheat: '<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/>',
+  corn: '<path d="M12 2.5c2.8 0 4.5 3.5 4.5 8S14.8 21 12 21s-4.5-6-4.5-10.5 1.7-8 4.5-8Z"/><path d="M12 5v13"/><path d="M9.2 9h5.6"/><path d="M8.9 13h6.2"/><path d="M7.5 12.5C5 13.5 3.5 16 3.5 19.5c3.5 0 6.5-.5 8.5 2"/><path d="M16.5 12.5c2.5 1 4 3.5 4 7-3.5 0-6.5-.5-8.5 2"/>',
+  vegetables: '<path d="M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7zM8.64 14l-2.05-2.04M15.34 15l-2.46-2.46"/><path d="M22 9s-1.33-2-3.5-2C16.86 7 15 9 15 9s1.33 2 3.5 2S22 9 22 9z"/><path d="M15 2s-2 1.33-2 3.5S15 9 15 9s2-1.84 2-3.5C17 3.33 15 2 15 2z"/>',
+  greens: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  potato: '<path d="M6.5 5c3.2-2 7.5-1.5 10.5 1s4.5 6.5 2.8 9.8-6 5.4-10 4.6S3 17 3 12.7C3 9.6 4.2 6.5 6.5 5Z"/><path d="M9 9h.01"/><path d="M14 7.5h.01"/><path d="M12 13h.01"/><path d="M16.5 13.5h.01"/><path d="M8.5 16h.01"/>',
+  tomato: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6V3"/><path d="M8 6.5 12 8l4-1.5"/>',
+  onion: '<path d="M12 3c0 3.5-7 5.5-7 11a7 7 0 0 0 14 0c0-5.5-7-7.5-7-11Z"/><path d="M12 9c-1.8 1.8-3 4-3 6.5"/><path d="M12 9c1.8 1.8 3 4 3 6.5"/>',
+  mushroom: '<path d="M3 12.5a9 8.5 0 0 1 18 0Z"/><path d="M9 12.5v6a3 3 0 0 0 6 0v-6"/>',
+  chilli: '<path d="M17.5 7.5C16 7 14.6 8 14 9.5 12.5 13.5 9 17 3.5 19c5.5 3 12.5.5 15-5 .9-2 .9-4.5-1-6.5Z"/><path d="M17.5 7.5c.3-1.6 1.3-3 3-3.5"/><path d="M14.6 8.6c1.4-1.2 3.3-1.4 4.9-.4"/>',
+  apple: '<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/>',
+  banana: '<path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5"/><path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11Z"/>',
+  orange: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6c0-1.8 1.2-3 3.5-3 0 1.8-1.2 3-3.5 3Z"/><path d="M9 11h.01"/><path d="M14.5 10.5h.01"/><path d="M15.5 15.5h.01"/><path d="M10 16.5h.01"/>',
+  lemon: '<path d="M21.66 17.67a1.08 1.08 0 0 1-.04 1.6A12 12 0 0 1 4.73 2.38a1.1 1.1 0 0 1 1.61-.04z"/><path d="M19.65 15.66A8 8 0 0 1 8.35 4.34"/><path d="m14 10-5.5 5.5"/><path d="M14 17.85V10H6.15"/>',
+  mango: '<path d="M8 4.5c5-1.5 11 2 12 7.5s-3 10-8 10-8.5-3.5-8-8.5c.3-3 1.5-4 3-5 1-.7 1.5-2 1-4Z"/><path d="M8 4.5C8.5 3.2 9.7 2.5 11.5 2.5"/>',
+  pineapple: '<ellipse cx="12" cy="15" rx="5.5" ry="6.5"/><path d="M8.3 10.5 15.7 19"/><path d="M15.7 10.5 8.3 19"/><path d="M12 8.5V3"/><path d="M12 8.5 8.5 4.5"/><path d="M12 8.5l3.5-4"/>',
+  watermelon: '<path d="M2 9a10 10 0 0 0 20 0Z"/><path d="M5.5 9a6.5 6.5 0 0 0 13 0"/><path d="M9 11.5h.01"/><path d="M12 13.5h.01"/><path d="M15 11.5h.01"/>',
+  grapes: '<path d="M22 5V2l-5.89 5.89"/><circle cx="16.6" cy="15.89" r="3"/><circle cx="8.11" cy="7.4" r="3"/><circle cx="12.35" cy="11.65" r="3"/><circle cx="13.91" cy="5.85" r="3"/><circle cx="18.15" cy="10.09" r="3"/><circle cx="6.56" cy="13.2" r="3"/><circle cx="10.8" cy="17.44" r="3"/><circle cx="5" cy="19" r="3"/>',
+  strawberry: '<path d="M12 8c-4 0-7.5 1.5-7.5 5 0 4 3.5 8.5 7.5 8.5s7.5-4.5 7.5-8.5c0-3.5-3.5-5-7.5-5Z"/><path d="M8.5 4.5 12 8l3.5-3.5"/><path d="M12 8V3"/><path d="M9 12.5h.01"/><path d="M13 12h.01"/><path d="M15.5 15h.01"/><path d="M11 16h.01"/><path d="M12.5 19h.01"/>',
+  milk: '<path d="M8 2h8"/><path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"/><path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/>',
+  cheese: '<path d="M3 18.5h18V11L12.5 5 3 11Z"/><path d="M3 11h18"/><circle cx="8" cy="15" r="1.3"/><circle cx="15" cy="14.5" r="1.6"/>',
+  nuts: '<path d="M12 4V2"/><path d="M5 10v4a7.004 7.004 0 0 0 5.277 6.787c.412.104.802.292 1.102.592L12 22l.621-.621c.3-.3.69-.488 1.102-.592A7.003 7.003 0 0 0 19 14v-4"/><path d="M12 4C8 4 4.5 6 4 8c-.243.97-.919 1.952-2 3 1.31-.082 1.972-.29 3-1 .54.92.982 1.356 2 2 1.452-.647 1.954-1.098 2.5-2 .595.995 1.151 1.427 2.5 2 1.31-.621 1.862-1.058 2.5-2 .629.977 1.162 1.423 2.5 2 1.209-.548 1.68-.967 2-2 1.032.916 1.683 1.157 3 1-1.297-1.036-1.758-2.03-2-3-.5-2-4-4-8-4Z"/>',
+  seeds: '<path d="M7.5 3.5c2.2 2.2 2.2 5.3 0 7.5-2.2-2.2-2.2-5.3 0-7.5z"/><path d="M16.5 3.5c2.2 2.2 2.2 5.3 0 7.5-2.2-2.2-2.2-5.3 0-7.5z"/><path d="M12 12.5c2.2 2.2 2.2 5.3 0 7.5-2.2-2.2-2.2-5.3 0-7.5z"/>',
+  other: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'
+};
+const icon = (k) => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1F1F1F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || ICONS.other) + '</svg>';
+
+/* ---------- Ingredients: [key, Russian, English, icon, notVegetarian] ---------- */
+const GROUPS = [
+  { ru: 'Мясо, птица, рыба, яйца', en: 'Meat, poultry, fish, eggs', items: [
+    ['chicken','Курица','Chicken','chicken',1], ['turkey','Индейка','Turkey','chicken',1], ['beef','Говядина','Beef','beef',1],
+    ['lamb','Баранина','Lamb','beef',1], ['horse','Конина','Horse meat','beef',1], ['pork','Свинина','Pork','pork',1],
+    ['sausage','Колбаса, сосиски','Sausage','pork',1], ['fish','Рыба','Fish','fish',1], ['seafood','Креветки, краб','Shrimp, crab','shellfish',1], ['molluscs','Кальмары, мидии','Squid, mussels','shellfish',1],
+    ['egg','Яйца','Egg','egg',1], ['mayo','Майонез','Mayonnaise (egg)','egg',1] ] },
+  { ru: 'Растительный белок', en: 'Plant protein', items: [
+    ['tofu','Тофу','Tofu','tofu',0], ['lentils','Чечевица','Lentils','lentils',0], ['chickpeas','Нут','Chickpeas','chickpeas',0],
+    ['soy','Соя, соевый соус','Soy, soy sauce','beans',0], ['beans','Фасоль','Beans','beans',0], ['peas','Горох','Peas','beans',0] ] },
+  { ru: 'Крупы и мучное', en: 'Grains and flour', items: [
+    ['rice','Рис','Rice','rice',0], ['buckwheat','Гречка','Buckwheat','rice',0], ['bulgur','Булгур','Bulgur','rice',0],
+    ['oats','Овсянка','Oats','rice',0], ['pasta','Макароны','Pasta','noodles',0], ['noodles','Лапша','Noodles','noodles',0],
+    ['bread','Хлеб','Bread','bread',0], ['dough','Тесто, мука','Wheat flour','wheat',0], ['barley','Ячмень, рожь','Barley, rye','wheat',0], ['corn','Кукуруза','Corn','corn',0] ] },
+  { ru: 'Овощи, зелень, грибы', en: 'Vegetables, herbs, mushrooms', items: [
+    ['potato','Картофель','Potato','potato',0], ['carrot','Морковь','Carrot','vegetables',0], ['onion','Лук','Onion','onion',0],
+    ['garlic','Чеснок','Garlic','onion',0], ['tomato','Помидоры','Tomato','tomato',0], ['cucumber','Огурцы','Cucumber','vegetables',0],
+    ['cabbage','Капуста','Cabbage','greens',0], ['beet','Свёкла','Beetroot','vegetables',0], ['pepper','Болгарский перец','Bell pepper','vegetables',0],
+    ['eggplant','Баклажаны','Eggplant','vegetables',0], ['zucchini','Кабачки','Zucchini','vegetables',0], ['mushroom','Грибы','Mushrooms','mushroom',0],
+    ['celery','Сельдерей','Celery','greens',0], ['herbs','Зелень','Fresh herbs','greens',0], ['chilli','Острый перец','Chilli','chilli',0], ['mixedveg','Овощи (разные)','Mixed vegetables','vegetables',0] ] },
+  { ru: 'Фрукты', en: 'Fruit', items: [
+    ['apple','Яблоки','Apple','apple',0], ['banana','Бананы','Banana','banana',0], ['orange','Апельсины','Orange','orange',0],
+    ['lemon','Лимон','Lemon','lemon',0], ['mango','Манго','Mango','mango',0], ['pineapple','Ананас','Pineapple','pineapple',0],
+    ['watermelon','Арбуз','Watermelon','watermelon',0], ['grapes','Виноград','Grapes','grapes',0], ['strawberry','Клубника','Strawberry','strawberry',0],
+    ['dried','Сухофрукты','Dried fruit','grapes',0] ] },
+  { ru: 'Молочное и орехи', en: 'Dairy and nuts', items: [
+    ['milk','Молоко','Milk','milk',0], ['cream','Сливки','Cream','milk',0], ['sourcream','Сметана','Sour cream','milk',0],
+    ['yogurt','Йогурт, кефир','Yogurt','milk',0], ['butter','Сливочное масло','Butter','milk',0], ['cheese','Сыр','Cheese','cheese',0],
+    ['tvorog','Творог','Cottage cheese','paneer',0], ['nuts','Орехи','Nuts','nuts',0], ['peanuts','Арахис','Peanuts','nuts',0] ] },
+  { ru: 'Семена и приправы', en: 'Seeds and seasonings', items: [
+    ['sesame','Кунжут','Sesame','seeds',0], ['mustard','Горчица','Mustard','seeds',0] ] }
+];
+const KK_ING = {
+  chicken: 'Тауық еті', turkey: 'Күркетауық еті', beef: 'Сиыр еті', lamb: 'Қой еті', horse: 'Жылқы еті', pork: 'Шошқа еті',
+  sausage: 'Шұжық, сосиска', fish: 'Балық', seafood: 'Асшаян, краб', molluscs: 'Кальмар, мидия', soy: 'Соя, соя соусы', barley: 'Арпа, қара бидай', celery: 'Балдыркөк', peanuts: 'Жержаңғақ', sesame: 'Күнжіт', mustard: 'Қыша', egg: 'Жұмыртқа', mayo: 'Майонез',
+  tofu: 'Тофу', lentils: 'Жасымық', chickpeas: 'Ноқат', beans: 'Үрме бұршақ', peas: 'Асбұршақ',
+  rice: 'Күріш', buckwheat: 'Қарақұмық', bulgur: 'Булгур', oats: 'Сұлы', pasta: 'Макарон', noodles: 'Кеспе',
+  bread: 'Нан', dough: 'Қамыр, ұн', corn: 'Жүгері',
+  potato: 'Картоп', carrot: 'Сәбіз', onion: 'Пияз', garlic: 'Сарымсақ', tomato: 'Қызанақ', cucumber: 'Қияр',
+  cabbage: 'Қырыққабат', beet: 'Қызылша', pepper: 'Болгар бұрышы', eggplant: 'Баялды', zucchini: 'Кәді',
+  mushroom: 'Саңырауқұлақ', herbs: 'Көк шөптер', chilli: 'Ащы бұрыш', mixedveg: 'Көкөністер (аралас)',
+  apple: 'Алма', banana: 'Банан', orange: 'Апельсин', lemon: 'Лимон', mango: 'Манго', pineapple: 'Ананас',
+  watermelon: 'Қарбыз', grapes: 'Жүзім', strawberry: 'Құлпынай', dried: 'Кептірілген жемістер',
+  milk: 'Сүт', cream: 'Кілегей', sourcream: 'Қаймақ', yogurt: 'Йогурт, кефир', butter: 'Сары май',
+  cheese: 'Ірімшік', tvorog: 'Сүзбе', nuts: 'Жаңғақ'
+};
+const KK_GROUPS = ['Ет, құс, балық, жұмыртқа', 'Өсімдік ақуызы', 'Жармалар мен ұн өнімдері', 'Көкөністер, көк шөптер, саңырауқұлақтар', 'Жемістер', 'Сүт өнімдері мен жаңғақтар', 'Тұқымдар мен дәмдеуіштер'];
+GROUPS.forEach((g, i) => { g.kk = KK_GROUPS[i]; });
+const ING = {}; const ORDER = [];
+GROUPS.forEach((g) => g.items.forEach(([k, ru, en, ic, nv]) => { ING[k] = { ru, en, kk: KK_ING[k] || ru, ic, nv: !!nv }; ORDER.push(k); }));
+const DAIRY = new Set(['milk', 'cream', 'sourcream', 'yogurt', 'butter', 'cheese', 'tvorog']);
+// Major allergens (EU list of 14, minus lupin): gluten cereals, crustaceans, molluscs, egg, fish, peanuts, soy, milk, tree nuts, celery, mustard, sesame, sulphites
+const ALLERGENS = new Set(['dough', 'bread', 'pasta', 'noodles', 'bulgur', 'oats', 'barley', 'seafood', 'molluscs', 'egg', 'mayo', 'fish', 'peanuts', 'soy', 'tofu', 'milk', 'cream', 'sourcream', 'yogurt', 'butter', 'cheese', 'tvorog', 'nuts', 'celery', 'mustard', 'sesame', 'dried']);
+const DIETS = { vegan: { band: 'VEGAN', short: 'Vegan' }, dairy: { band: 'CONTAINS DAIRY', short: 'Dairy' }, nonveg: { band: 'NON-VEGETARIAN', short: 'Non-veg' } };
+
+/* ---------- Helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = (s) => String(s || '').replace(/\s+/g, ' ').trimStart();
+const isoDay = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
+const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const time = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const uid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const splitOther = (s) => String(s || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const plural = (n) => (n % 10 === 1 && n % 100 !== 11) ? 'блюдо' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) ? 'блюда' : 'блюд';
+
+/* ---------- Interface text: Russian, Kazakh, English (printed labels stay in English) ---------- */
+const KT = {
+  ru: {
+    tabK: 'Повар', tabL: 'Этикетки', title: 'Меню для этикеток',
+    lede: 'Создайте меню, добавьте блюда и отметьте ингредиенты. Мы переведём их на английский для этикеток.',
+    meals: ['Обед', 'Ужин'], mealWord: { lunch: 'обед', dinner: 'ужин' }, locale: 'ru-RU',
+    today: 'Сегодня', tomorrow: 'Завтра',
+    newMenu: 'Новое меню', createMenu: 'Создать меню', menusH: 'Сохранённые меню', noMenus: 'Меню пока нет. Создайте первое выше.',
+    dishCount: (n) => n ? n + ' ' + plural(n) : 'Блюд пока нет', allMenus: 'Все меню', pickDate: 'Выберите дату.',
+    menuName: 'Название меню', menuNamePh: 'Например: Обед в среду', needMenuName: 'Введите название меню.', menuWhen: 'Дата', save: 'Сохранить',
+    delConfirm: (n) => 'Удалить это меню' + (n ? ' и ' + n + ' ' + plural(n) : '') + '? Это нельзя отменить.', delYes: 'Удалить меню', exists: 'Меню на этот день и приём пищи уже есть.',
+    newDish: 'Новое блюдо', nextDish: 'Следующее блюдо', editDish: 'Изменить блюдо', cancel: 'Отмена',
+    add: 'Добавить блюдо', addBtn: '+ Добавить блюдо', toLabels: 'Посмотреть и скачать этикетки', saveEdit: 'Сохранить изменения', needName: 'Введите название блюда.',
+    edit: 'Изменить', del: 'Удалить', untitled: 'Без названия', noIng: 'Ингредиенты не отмечены',
+    namePh: 'Название блюда, например «Плов»', nameAria: 'Название блюда',
+    otherH: 'Другие ингредиенты (через запятую)', otherPh: 'Например: укроп, имбирь', algWord: 'аллерген', algNote: 'основной аллерген: отмечайте внимательно',
+    dateAria: 'Дата', mealAria: 'Приём пищи',
+    saving: 'Сохраняю…', saved: 'Сохранено', savedAt: (x) => 'Сохранено в ' + x, notSaved: 'Не сохранено',
+    noAccess: 'У вас нет доступа для сохранения. Попросите команду NS дать доступ к этой странице.',
+    quota: 'Не сохранено: хранилище заполнено. Сообщите команде NS.',
+    netErr: 'Не сохранено. Проверьте интернет, затем измените что-нибудь ещё раз.',
+    offline: 'Нет связи с сервером. Изменения могут не сохраниться.',
+    unavailable: 'Меню недоступно. Обновите страницу позже.',
+    noDb: 'Войдите в Claude, чтобы создавать и сохранять меню.',
+    lTitle: 'Этикетки для буфета',
+    lLede: 'Блюда от повара переводятся на английский автоматически. Проверьте названия и скачайте PDF. Этикетки 10 × 8 см.',
+    lNoMenus: 'Меню пока нет. Повар создаёт их на странице «Повар».', loadingMenus: 'Загружаю меню…', openInClaude: 'Откройте эту страницу в Claude, чтобы увидеть меню.',
+    pdf: 'Скачать PDF', makingPdf: 'Создаю PDF…', noDishes: 'В этом меню пока нет блюд.', loadingMenu: 'Загружаю меню…',
+    lstatus: (o) => o.n + ' ' + plural(o.n) + '.' +
+      (o.pending ? ' ' + (o.busy ? 'Перевожу: ' + o.pending + '…' : !o.sample ? 'Не переведено: ' + o.pending + '. Перевод работает, когда сотрудник NS открывает эту страницу в Claude. Можно также нажать на название и ввести его.' : o.err ? 'Не переведено: ' + o.pending + ', ошибка перевода (' + o.err + '). Нажмите на название и введите его.' : 'Ждут перевода: ' + o.pending + '…') : '') +
+      (o.dl ? '' : ' Откройте страницу в Claude, чтобы скачать PDF.'),
+    pdfSaved: 'PDF сохранён. Печатайте в масштабе 100% (фактический размер) и режьте по серым линиям.',
+    pdfFail: (c) => 'Не удалось создать PDF (' + c + ').', pdfLibs: 'Инструменты PDF не загрузились. Обновите страницу и попробуйте снова.',
+    auto: (x) => 'Авто: ' + x.toLowerCase(), d_vegan: 'Веган', d_dairy: 'Молочное', d_nonveg: 'Невегетарианское', dietAria: 'Тип питания',
+    original: (x) => 'Как ввёл повар: ' + x, localName: (x) => 'По-русски: ' + x,
+    notTranslated: 'Ещё не переведено. Нажмите на название, чтобы ввести его.', enNameAria: 'Название блюда на английском',
+    readOnly: 'Вы можете смотреть меню, но не сохранять изменения. Правки останутся на экране до обновления страницы.'
+  },
+  kk: {
+    tabK: 'Ас үй', tabL: 'Этикеткалар', title: 'Этикеткаларға арналған мәзір',
+    lede: 'Мәзір жасап, тағамдарды қосып, құрамын белгілеңіз. Біз оларды этикеткалар үшін ағылшын тіліне аударамыз.',
+    meals: ['Түскі ас', 'Кешкі ас'], mealWord: { lunch: 'түскі ас', dinner: 'кешкі ас' }, locale: 'kk-KZ',
+    today: 'Бүгін', tomorrow: 'Ертең',
+    newMenu: 'Жаңа мәзір', createMenu: 'Мәзір жасау', menusH: 'Сақталған мәзірлер', noMenus: 'Мәзір әлі жоқ. Біріншісін жоғарыда жасаңыз.',
+    dishCount: (n) => n ? n + ' тағам' : 'Тағам әлі жоқ', allMenus: 'Барлық мәзірлер', pickDate: 'Күнді таңдаңыз.',
+    menuName: 'Мәзір атауы', menuNamePh: 'Мысалы: Сәрсенбідегі түскі ас', needMenuName: 'Мәзір атауын жазыңыз.', menuWhen: 'Күні', save: 'Сақтау',
+    delConfirm: (n) => 'Бұл мәзірді' + (n ? ' және ' + n + ' тағамды' : '') + ' жою керек пе? Мұны қайтару мүмкін емес.', delYes: 'Мәзірді жою', exists: 'Бұл күн мен асқа мәзір бұрыннан бар.',
+    newDish: 'Жаңа тағам', nextDish: 'Келесі тағам', editDish: 'Тағамды өзгерту', cancel: 'Болдырмау',
+    add: 'Тағам қосу', addBtn: '+ Тағам қосу', toLabels: 'Этикеткаларды көру және жүктеу', saveEdit: 'Өзгерістерді сақтау', needName: 'Тағамның атауын жазыңыз.',
+    edit: 'Өзгерту', del: 'Жою', untitled: 'Атауы жоқ', noIng: 'Құрамы белгіленбеген',
+    namePh: 'Тағам атауы, мысалы «Палау»', nameAria: 'Тағам атауы',
+    otherH: 'Басқа құрамдас бөліктер (үтір арқылы)', otherPh: 'Мысалы: аскөк, зімбір', algWord: 'аллерген', algNote: 'негізгі аллерген: мұқият белгілеңіз',
+    dateAria: 'Күні', mealAria: 'Ас',
+    saving: 'Сақталуда…', saved: 'Сақталды', savedAt: (x) => 'Сақталды: ' + x, notSaved: 'Сақталмады',
+    noAccess: 'Сақтауға рұқсатыңыз жоқ. NS командасынан осы бетке рұқсат сұраңыз.',
+    quota: 'Сақталмады: жад толы. NS командасына хабарлаңыз.',
+    netErr: 'Сақталмады. Интернетті тексеріп, бір нәрсені қайта өзгертіңіз.',
+    offline: 'Сервермен байланыс жоқ. Өзгерістер сақталмауы мүмкін.',
+    unavailable: 'Мәзірлер қолжетімсіз. Бетті кейінірек жаңартыңыз.',
+    noDb: 'Мәзір жасау және сақтау үшін Claude-қа кіріңіз.',
+    lTitle: 'Буфет этикеткалары',
+    lLede: 'Аспаздың тағамдары ағылшын тіліне автоматты түрде аударылады. Атауларды тексеріп, PDF жүктеңіз. Этикетка 10 × 8 см.',
+    lNoMenus: 'Мәзір әлі жоқ. Аспаз оларды «Ас үй» бетінде жасайды.', loadingMenus: 'Мәзірлер жүктелуде…', openInClaude: 'Мәзірлерді көру үшін бұл бетті Claude-та ашыңыз.',
+    pdf: 'PDF жүктеу', makingPdf: 'PDF жасалуда…', noDishes: 'Бұл мәзірде әлі тағам жоқ.', loadingMenu: 'Мәзір жүктелуде…',
+    lstatus: (o) => o.n + ' тағам.' +
+      (o.pending ? ' ' + (o.busy ? 'Аударылуда: ' + o.pending + '…' : !o.sample ? 'Аударылмаған: ' + o.pending + '. Аударма NS қызметкері бұл бетті Claude-та ашқанда іске қосылады. Атауды басып, өзіңіз де жаза аласыз.' : o.err ? 'Аударылмаған: ' + o.pending + ', аударма қатесі (' + o.err + '). Атауды басып, жазыңыз.' : 'Аударманы күтуде: ' + o.pending + '…') : '') +
+      (o.dl ? '' : ' PDF жүктеу үшін бетті Claude-та ашыңыз.'),
+    pdfSaved: 'PDF сақталды. 100% масштабта (нақты өлшемде) басып шығарып, сұр сызықтар бойымен қиыңыз.',
+    pdfFail: (c) => 'PDF жасалмады (' + c + ').', pdfLibs: 'PDF құралдары жүктелмеді. Бетті жаңартып, қайталап көріңіз.',
+    auto: (x) => 'Авто: ' + x.toLowerCase(), d_vegan: 'Веган', d_dairy: 'Сүт өнімі', d_nonveg: 'Вегетариандық емес', dietAria: 'Тамақтану түрі',
+    original: (x) => 'Аспаз жазғаны: ' + x, localName: (x) => 'Қазақша: ' + x,
+    notTranslated: 'Әлі аударылмаған. Атауды басып, жазыңыз.', enNameAria: 'Тағамның ағылшынша атауы',
+    readOnly: 'Мәзірлерді көре аласыз, бірақ өзгерістерді сақтай алмайсыз. Түзетулер бет жаңартылғанша экранда қалады.'
+  },
+  en: {
+    tabK: 'Kitchen', tabL: 'Labels', title: 'Menu for labels',
+    lede: 'Create a menu, add dishes and tick the ingredients. We translate them into English for the labels.',
+    meals: ['Lunch', 'Dinner'], mealWord: { lunch: 'lunch', dinner: 'dinner' }, locale: 'en-GB',
+    today: 'Today', tomorrow: 'Tomorrow',
+    newMenu: 'New menu', createMenu: 'Create menu', menusH: 'Saved menus', noMenus: 'No menus yet. Create the first one above.',
+    dishCount: (n) => n ? n + (n === 1 ? ' dish' : ' dishes') : 'No dishes yet', allMenus: 'All menus', pickDate: 'Choose a date.',
+    menuName: 'Menu name', menuNamePh: 'For example: Wednesday lunch', needMenuName: 'Type a menu name.', menuWhen: 'Date', save: 'Save',
+    delConfirm: (n) => 'Delete this menu' + (n ? ' and its ' + n + (n === 1 ? ' dish' : ' dishes') : '') + '? This can’t be undone.', delYes: 'Delete menu', exists: 'A menu for that day and meal already exists.',
+    newDish: 'New dish', nextDish: 'Next dish', editDish: 'Edit dish', cancel: 'Cancel',
+    add: 'Add dish', addBtn: '+ Add dish', toLabels: 'View and download labels', saveEdit: 'Save changes', needName: 'Type the dish name.',
+    edit: 'Edit', del: 'Delete', untitled: 'No name', noIng: 'No ingredients ticked',
+    namePh: 'Dish name, for example “Plov”', nameAria: 'Dish name',
+    otherH: 'Other ingredients (separated by commas)', otherPh: 'For example: dill, ginger', algWord: 'allergen', algNote: 'major allergen: tick carefully',
+    dateAria: 'Date', mealAria: 'Meal',
+    saving: 'Saving…', saved: 'Saved', savedAt: (x) => 'Saved at ' + x, notSaved: 'Not saved',
+    noAccess: 'You don’t have access to save. Ask the NS team for access to this page.',
+    quota: 'Not saved: storage is full. Tell the NS team.',
+    netErr: 'Not saved. Check the internet, then change something again.',
+    offline: 'No connection to the server. Changes may not be saved.',
+    unavailable: 'The menus are unavailable. Reload the page later.',
+    noDb: 'Sign in to Claude to create and save menus.',
+    lTitle: 'Buffet labels',
+    lLede: 'Dishes from the kitchen are translated into English automatically. Check the names and download the PDF. Labels are 10 × 8 cm.',
+    lNoMenus: 'No menus yet. The kitchen creates them on the Kitchen page.', loadingMenus: 'Loading menus…', openInClaude: 'Open this page in Claude to see the menus.',
+    pdf: 'Download PDF', makingPdf: 'Making PDF…', noDishes: 'No dishes in this menu yet.', loadingMenu: 'Loading the menu…',
+    lstatus: (o) => o.n + (o.n === 1 ? ' dish.' : ' dishes.') +
+      (o.pending ? ' ' + (o.busy ? 'Translating ' + o.pending + '…' : !o.sample ? o.pending + ' not translated. Translation runs when an NS team member opens this page in Claude. You can also click a name and type it.' : o.err ? o.pending + ' not translated: translation failed (' + o.err + '). Click a name and type it.' : o.pending + ' waiting for translation…') : '') +
+      (o.dl ? '' : ' Open this page in Claude to download the PDF.'),
+    pdfSaved: 'PDF saved. Print it at 100% scale (actual size) and cut along the grey lines.',
+    pdfFail: (c) => 'The PDF could not be made (' + c + ').', pdfLibs: 'The PDF tools did not load. Reload the page and try again.',
+    auto: (x) => 'Auto: ' + x.toLowerCase(), d_vegan: 'Vegan', d_dairy: 'Dairy', d_nonveg: 'Non-veg', dietAria: 'Diet',
+    original: (x) => 'As typed by the kitchen: ' + x, localName: (x) => 'As typed by the kitchen: ' + x,
+    notTranslated: 'Not translated yet. Click the name to type it.', enNameAria: 'English dish name',
+    readOnly: 'You can view these menus but not save changes. Edits stay on this screen until you reload.'
+  }
+};
+let klang = 'ru', langChosen = false;
+try { const s = localStorage.getItem('ns-lang'); if (s && KT[s]) { klang = s; langChosen = true; } } catch (e) {}
+const t = (k, a) => { const v = KT[klang][k]; return typeof v === 'function' ? v(a) : v; };
+
+/* ---------- State ---------- */
+let view = 'kitchen';
+let menus = [];             // [{id, data}] from the store, newest first
+let openId = null;          // open menu, "YYYY-MM-DD_lunch"
+let remote = null;          // the open menu's document
+let local = { dishes: [] }; // kitchen's working copy of the open menu
+let memLabels = {};         // label edits kept on screen when the store is read-only
+let newDate = addDays(1), newName = '';
+let db = null, sample = null, downloads = null, user = null;
+let canWrite = null, loaded = false, loadTimer = null;
+let saveTimer = null, saving = false, editVer = 0, savedVer = 0;
+let kStatus = ['', null], kBanner = '';
+let editingId = null;
+let composerOpen = false, justAdded = null;
+let rowMode = null; // { id, mode: 'edit' | 'del', form: { name, date, meal } } for a saved-menu row
+const newDraft = () => ({ id: uid(), ru: '', ing: [], otherRu: '' });
+let draft = newDraft();
+let labelsRenderPending = false;
+let trBusy = false, trTimer = null, trStopped = false, trError = '';
+const trTried = new Set();
+
+const remoteOf = (id) => { const m = menus.find((x) => x.id === id); return m ? m.data : null; };
+const kitchenPart = (o) => ((o && o.dishes) || []).map((d) => ({ id: d.id, ru: d.ru || '', ing: d.ing || [], otherRu: d.otherRu || '' }));
+const dishesOf = (o) => kitchenPart(o).filter((d) => d.ru.trim());
+const dirty = () => editVer !== savedVer;
+
+const KK_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const KK_DAYS = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'];
+const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+// Older menus used "YYYY-MM-DD_lunch" ids; newer ones store name and date in the document.
+function menuDate(id, data) { if (data && isDay(data.date)) return data.date; const d = String(id).split('_')[0]; return isDay(d) ? d : ''; }
+function menuMeal(id, data) { if (data && 'meal' in data) return data.meal || ''; const m = String(id).split('_')[1]; return m || ''; }
+function menuTitle(id, lang, data) {
+  data = data || remoteOf(id);
+  const d = menuDate(id, data);
+  if (!d) return '';
+  const m = menuMeal(id, data);
+  const L = KT[lang];
+  const dt = parseDay(d);
+  const s = lang === 'kk'
+    ? KK_DAYS[dt.getDay()] + ', ' + dt.getDate() + ' ' + KK_MONTHS[dt.getMonth()]
+    : dt.toLocaleDateString(L.locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1) + (m ? ', ' + (L.mealWord[m] || m) : '');
+}
+function relDay(id, lang, data) {
+  const d = menuDate(id, data || remoteOf(id));
+  return d === addDays(0) ? KT[lang].today : d === addDays(1) ? KT[lang].tomorrow : '';
+}
+
+/* ---------- Routing ---------- */
+function route() {
+  view = location.hash === '#labels' ? 'labels' : 'kitchen';
+  document.documentElement.lang = klang;
+  $('#view-kitchen').hidden = view !== 'kitchen';
+  $('#view-labels').hidden = view !== 'labels';
+  $('#tab-kitchen').toggleAttribute('aria-current', false);
+  $('#tab-labels').toggleAttribute('aria-current', false);
+  (view === 'kitchen' ? $('#tab-kitchen') : $('#tab-labels')).setAttribute('aria-current', 'page');
+  $('#back').hidden = !openId;
+  $('#back').textContent = t('allMenus');
+  if (view === 'kitchen') renderKitchen(); else renderLabels();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- Store ---------- */
+function subscribeMenus() {
+  if (!db) return;
+  loadTimer = setTimeout(() => {
+    setKStatus('offline');
+    setLStatus('offline');
+  }, 10000);
+  let q;
+  try { q = db.collection('menus').orderBy('date', 'desc').limit(60); } catch (e) { return; }
+  q.onSnapshot((snap) => {
+    if (!snap.metadata.fromCache) { clearTimeout(loadTimer); loaded = true; }
+    menus = snap.docs.map((d) => ({ id: d.id, data: d.data() }))
+      .sort((a, b) => { const da = menuDate(a.id, a.data), dbb = menuDate(b.id, b.data); if (da !== dbb) return da < dbb ? 1 : -1; return String(b.data.createdAt || b.data.updatedAt || '').localeCompare(String(a.data.createdAt || a.data.updatedAt || '')); });
+    onData();
+  }, (err) => {
+    clearTimeout(loadTimer);
+    showKBanner('unavailable');
+    showLBanner('unavailable');
+  });
+}
+
+function onData() {
+  remote = openId ? remoteOf(openId) : null;
+  if (openId && !dirty()) {
+    const incoming = kitchenPart(remote);
+    if (JSON.stringify(incoming) !== JSON.stringify(kitchenPart(local))) {
+      local = { dishes: clone(incoming) };
+      if (view === 'kitchen') renderKitchenList();
+    }
+  }
+  if (view === 'kitchen' && !openId && !rowMode) renderKHome();
+  if (view === 'kitchen' && openId) $('#k-menu-title').textContent = openTitle();
+  if (view === 'labels') renderLabels();
+  if (openId && loaded && !dirty() && kStatus[0] === '') setKStatus(remote ? 'saved' : '');
+  scheduleTranslate();
+}
+
+async function openMenu(id) {
+  if (dirty()) { clearTimeout(saveTimer); await save(); }
+  openId = id; remote = remoteOf(id);
+  local = { dishes: clone(kitchenPart(remote)) };
+  editVer = savedVer = 0; memLabels = {}; editingId = null; draft = newDraft(); composerOpen = false; rowMode = null;
+  setKStatus(remote ? 'saved' : '');
+  route();
+  window.scrollTo(0, 0);
+  scheduleTranslate();
+}
+async function closeMenu() {
+  if (dirty()) { clearTimeout(saveTimer); await save(); }
+  openId = null; remote = null; local = { dishes: [] };
+  route();
+  window.scrollTo(0, 0);
+}
+
+function markDirty() {
+  editVer++;
+  if (db && canWrite !== false) setKStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 800);
+}
+
+async function save() {
+  if (!openId) return;
+  if (!db || canWrite === false) { setKStatus('notSaved'); return; }
+  if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); return; }
+  saving = true;
+  const ver = editVer, id = openId;
+  const payload = { dishes: kitchenPart(local).map((d) => ({ ...d, ru: d.ru.trim(), otherRu: d.otherRu.trim() })), updatedAt: new Date().toISOString() };
+  try {
+    const ref = db.doc('menus/' + id);
+    if (remoteOf(id)) await ref.update(payload); else await ref.set({ ...payload, labels: {}, name: '', date: addDays(0), createdAt: payload.updatedAt });
+    if (savedVer < ver) savedVer = ver;
+    if (!dirty()) setKStatus('savedAt', time());
+  } catch (e) {
+    if (e && e.code === 'invalid_argument') { canWrite = false; showKBanner('noAccess'); setKStatus('notSaved'); }
+    else if (e && e.code === 'quota_exceeded') setKStatus('quota');
+    else setKStatus('netErr');
+  } finally { saving = false; }
+}
+
+/* ---------- Kitchen view ---------- */
+function setKStatus(k, a) { kStatus = [k || '', a]; $('#k-status').textContent = k ? t(k, a) : ''; }
+function showKBanner(k) { kBanner = k; const b = $('#k-banner'); b.textContent = k ? t(k) : ''; b.hidden = !k; }
+
+function renderKitchen() {
+  $('#k-home').hidden = !!openId;
+  $('#k-menu').hidden = !openId;
+  if (!openId) { renderKHome(); return; }
+  $('#k-menu-title').textContent = openTitle();
+  renderKitchenList();
+  renderComposer();
+}
+
+function openTitle() {
+  const nm = remote && remote.name;
+  const dt = menuTitle(openId, klang, remote);
+  return nm ? nm + (dt ? ', ' + dt : '') : dt;
+}
+function rerenderHomes() {
+  if (openId) return;
+  if (view === 'kitchen') renderKHome(); else renderLHome();
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function menuRow(m) {
+  const wrap = el('div', 'mcard');
+  const mode = rowMode && rowMode.id === m.id ? rowMode.mode : '';
+  const n = dishesOf(m.data).length;
+  const name = (m.data && m.data.name) || '';
+  if (mode === 'edit') { wrap.classList.add('editing'); wrap.appendChild(menuEditForm(m)); return wrap; }
+  const b = el('button', 'mrow-main'); b.type = 'button';
+  b.appendChild(el('span', 'mrow-t', name || menuTitle(m.id, klang, m.data)));
+  const rel = relDay(m.id, klang, m.data);
+  if (rel) b.appendChild(el('span', 'mrow-tag', rel));
+  const dt = menuTitle(m.id, klang, m.data);
+  b.appendChild(el('span', 'mrow-s', (name && dt ? dt + '. ' : '') + t('dishCount', n)));
+  b.onclick = () => openMenu(m.id);
+  const acts = el('div', 'mrow-acts');
+  const ed = el('button', 'linkbtn', t('edit')); ed.type = 'button';
+  ed.onclick = () => { rowMode = { id: m.id, mode: 'edit', form: { name, date: menuDate(m.id, m.data) } }; rerenderHomes(); const i = document.querySelector('.medit input[type="text"]'); if (i) i.focus(); };
+  const del = el('button', 'linkbtn', t('del')); del.type = 'button';
+  del.onclick = () => { rowMode = { id: m.id, mode: 'del' }; rerenderHomes(); };
+  acts.append(ed, del);
+  wrap.append(b, acts);
+  if (mode === 'del') {
+    const c = el('div', 'mconfirm');
+    c.appendChild(el('p', '', t('delConfirm', n)));
+    const err = el('p', 'err'); err.hidden = true;
+    const yes = el('button', 'btn danger', t('delYes')); yes.type = 'button';
+    yes.onclick = () => deleteMenu(m, yes, err);
+    const no = el('button', 'btn', t('cancel')); no.type = 'button';
+    no.onclick = () => { rowMode = null; rerenderHomes(); };
+    c.append(yes, no, err);
+    wrap.appendChild(c);
+  }
+  return wrap;
+}
+
+function menuEditForm(m) {
+  const f = rowMode.form;
+  const box = el('div', 'medit');
+  const nl = el('label', '', t('menuName'));
+  const ni = el('input'); ni.type = 'text'; ni.value = f.name; ni.placeholder = t('menuNamePh'); ni.maxLength = 60; ni.id = 'medit-name'; nl.htmlFor = 'medit-name';
+  ni.oninput = () => { f.name = ni.value; };
+  const wl = el('label', '', t('menuWhen'));
+  const row = el('div', 'row');
+  const di = el('input'); di.type = 'date'; di.value = f.date; di.setAttribute('aria-label', t('dateAria'));
+  di.onchange = () => { f.date = di.value; err.hidden = true; };
+  row.append(di);
+  const err = el('p', 'err'); err.hidden = true;
+  const acts = el('div', 'row');
+  const save = el('button', 'btn primary', t('save')); save.type = 'button';
+  save.onclick = () => saveMenuEdit(m, save, err);
+  const cancel = el('button', 'btn', t('cancel')); cancel.type = 'button';
+  cancel.onclick = () => { rowMode = null; rerenderHomes(); };
+  acts.append(save, cancel);
+  box.append(nl, ni, wl, row, err, acts);
+  return box;
+}
+
+async function saveMenuEdit(m, btn, err) {
+  const f = rowMode.form;
+  const name = f.name.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!name) { err.textContent = t('needMenuName'); err.hidden = false; return; }
+  if (!f.date) { err.textContent = t('pickDate'); err.hidden = false; return; }
+  if (!db) { err.textContent = t('noDb'); err.hidden = false; return; }
+  btn.disabled = true;
+  try {
+    await db.doc('menus/' + m.id).update({ name, date: f.date, meal: '', updatedAt: new Date().toISOString() });
+    rowMode = null; rerenderHomes();
+  } catch (e) {
+    btn.disabled = false;
+    if (e && e.code === 'invalid_argument') { canWrite = false; showKBanner('noAccess'); err.textContent = t('noAccess'); }
+    else err.textContent = t('netErr');
+    err.hidden = false;
+  }
+}
+
+async function deleteMenu(m, btn, err) {
+  if (!db) { err.textContent = t('noDb'); err.hidden = false; return; }
+  btn.disabled = true;
+  try {
+    await db.doc('menus/' + m.id).delete();
+    menus = menus.filter((x) => x.id !== m.id);
+    rowMode = null; rerenderHomes();
+  } catch (e) {
+    btn.disabled = false;
+    err.textContent = (e && e.code === 'invalid_argument') ? t('noAccess') : t('netErr');
+    err.hidden = false;
+  }
+}
+
+function renderKHome() {
+  $('#k-new-title').textContent = t('newMenu');
+  $('#k-new-go').textContent = t('createMenu');
+  $('#k-new-name-l').textContent = t('menuName');
+  $('#k-new-date-l').textContent = t('menuWhen');
+  const ni = $('#k-new-name'); ni.value = newName; ni.placeholder = t('menuNamePh');
+  ni.oninput = () => { newName = ni.value; $('#k-new-err').hidden = true; };
+  const di = $('#k-new-date'); di.value = newDate;
+  di.onchange = () => { newDate = di.value; $('#k-new-err').hidden = true; };
+  $('#k-menus-h').textContent = t('menusH');
+  const list = $('#k-menus');
+  list.replaceChildren();
+  if (!menus.length) {
+    const p = document.createElement('p'); p.className = 'empty'; p.textContent = db ? t('noMenus') : t('noDb');
+    list.appendChild(p); return;
+  }
+  menus.forEach((m) => list.appendChild(menuRow(m)));
+}
+
+$('#k-new-go').onclick = async () => {
+  const err = $('#k-new-err');
+  const name = newName.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!name) { err.textContent = t('needMenuName'); err.hidden = false; $('#k-new-name').focus(); return; }
+  if (!newDate) { err.textContent = t('pickDate'); err.hidden = false; return; }
+  if (!db) { showKBanner('noDb'); return; }
+  const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const now = new Date().toISOString();
+  const data = { name, date: newDate, dishes: [], labels: {}, createdAt: now, updatedAt: now };
+  const btn = $('#k-new-go'); btn.disabled = true;
+  try {
+    await db.doc('menus/' + id).set(data);
+  } catch (e) {
+    btn.disabled = false;
+    if (e && e.code === 'invalid_argument') { canWrite = false; showKBanner('noAccess'); }
+    else { err.textContent = t('netErr'); err.hidden = false; }
+    return;
+  }
+  btn.disabled = false;
+  if (!remoteOf(id)) menus.unshift({ id, data });
+  newName = ''; newDate = addDays(1);
+  openMenu(id);
+};
+$('#back').onclick = closeMenu;
+
+const summary = (d) => ORDER.filter((k) => d.ing.includes(k)).map((k) => ING[k][klang]).concat(splitOther(d.otherRu)).join(', ');
+
+function renderKitchenList() {
+  const root = $('#k-list');
+  root.replaceChildren();
+  local.dishes.forEach((d, i) => {
+    const row = document.createElement('div'); row.className = 'item' + (d.id === editingId ? ' editing' : '') + (d.id === justAdded ? ' added' : '');
+    const main = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'item-name'; nm.textContent = (i + 1) + '. ' + (d.ru || t('untitled'));
+    const ig = document.createElement('div'); ig.className = 'item-ing'; ig.textContent = summary(d) || t('noIng');
+    main.append(nm, ig);
+    const acts = document.createElement('div'); acts.className = 'item-acts';
+    const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'linkbtn'; ed.textContent = t('edit');
+    ed.onclick = () => startEdit(d.id);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'linkbtn'; del.textContent = t('del');
+    del.onclick = () => {
+      local.dishes = local.dishes.filter((x) => x.id !== d.id);
+      if (editingId === d.id) resetComposer(); else renderKitchenList();
+      markDirty();
+    };
+    acts.append(ed, del);
+    row.append(main, acts);
+    root.appendChild(row);
+  });
+  if (!editingId) $('#k-comp-title').textContent = local.dishes.length ? t('nextDish') : t('newDish');
+  $('#k-to-labels').textContent = t('toLabels');
+  $('#k-to-labels').hidden = !local.dishes.length || composerOpen;
+}
+
+function dishForm(d) {
+  const frag = document.createDocumentFragment();
+  const name = document.createElement('input');
+  name.className = 'name-in'; name.type = 'text'; name.value = d.ru;
+  name.placeholder = t('namePh');
+  name.setAttribute('aria-label', t('nameAria'));
+  name.oninput = () => { d.ru = clean(name.value); $('#k-err').hidden = true; };
+  frag.append(name);
+  const note = document.createElement('p'); note.className = 'alg-note';
+  const dot = document.createElement('span'); dot.className = 'alg'; dot.setAttribute('aria-hidden', 'true');
+  note.append(dot, document.createTextNode(t('algNote')));
+  frag.append(note);
+  GROUPS.forEach((g) => {
+    const box = document.createElement('div'); box.className = 'grp';
+    const h = document.createElement('h3'); h.textContent = g[klang] || g.ru;
+    const picks = document.createElement('div'); picks.className = 'picks';
+    g.items.forEach(([k, ru, en, ic]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
+      b.innerHTML = icon(ic);
+      const s = document.createElement('span'); s.textContent = ING[k][klang] || ru; b.appendChild(s);
+      if (ALLERGENS.has(k)) { const a = document.createElement('span'); a.className = 'alg'; a.setAttribute('role', 'img'); a.setAttribute('aria-label', t('algWord')); a.title = t('algWord'); b.appendChild(a); }
+      b.setAttribute('aria-pressed', String(d.ing.includes(k)));
+      b.onclick = () => {
+        if (d.ing.includes(k)) d.ing = d.ing.filter((x) => x !== k); else d.ing = [...d.ing, k];
+        b.setAttribute('aria-pressed', String(d.ing.includes(k)));
+      };
+      picks.appendChild(b);
+    });
+    box.append(h, picks); frag.appendChild(box);
+  });
+  const og = document.createElement('div'); og.className = 'grp';
+  const oh = document.createElement('h3'); oh.textContent = t('otherH');
+  const oi = document.createElement('input'); oi.className = 'other-in'; oi.type = 'text'; oi.value = d.otherRu;
+  oi.placeholder = t('otherPh'); oi.setAttribute('aria-label', t('otherH'));
+  oi.oninput = () => { d.otherRu = clean(oi.value); };
+  og.append(oh, oi); frag.appendChild(og);
+  return frag;
+}
+
+function renderComposer() {
+  $('#k-composer').hidden = !composerOpen;
+  $('#k-open').hidden = composerOpen;
+  $('#k-open').textContent = t('addBtn');
+  $('#k-to-labels').hidden = !local.dishes.length || composerOpen;
+  if (!composerOpen) { $('#k-form').replaceChildren(); return; }
+  $('#k-form').replaceChildren(dishForm(draft));
+  $('#k-comp-title').textContent = editingId ? t('editDish') : (local.dishes.length ? t('nextDish') : t('newDish'));
+  $('#k-commit').textContent = editingId ? t('saveEdit') : t('add');
+  $('#k-cancel').textContent = t('cancel');
+  $('#k-cancel').hidden = false;
+  $('#k-err').hidden = true;
+}
+function focusName() {
+  const n = $('#k-form .name-in');
+  $('#k-composer').scrollIntoView({ block: 'start' });
+  if (n) n.focus({ preventScroll: true });
+}
+function startEdit(id) {
+  const d = local.dishes.find((x) => x.id === id);
+  if (!d) return;
+  editingId = id; draft = clone(d); composerOpen = true;
+  renderComposer(); renderKitchenList(); focusName();
+}
+function resetComposer() { editingId = null; draft = newDraft(); composerOpen = false; renderComposer(); renderKitchenList(); }
+
+$('#k-commit').onclick = () => {
+  const name = draft.ru.trim();
+  if (!name) { const e = $('#k-err'); e.textContent = t('needName'); e.hidden = false; focusName(); return; }
+  const d = { id: draft.id, ru: name, ing: [...draft.ing], otherRu: draft.otherRu.trim() };
+  const i = local.dishes.findIndex((x) => x.id === d.id);
+  if (i >= 0) local.dishes[i] = d; else local.dishes.push(d);
+  markDirty();
+  justAdded = d.id;
+  resetComposer();
+  const added = document.querySelector('#k-list .item.added');
+  if (added) added.scrollIntoView({ block: 'center' });
+  setTimeout(() => {
+    justAdded = null;
+    const r = document.querySelector('#k-list .item.added');
+    if (r) r.classList.remove('added');
+  }, 2000);
+};
+$('#k-cancel').onclick = resetComposer;
+$('#k-open').onclick = () => {
+  editingId = null; draft = newDraft(); composerOpen = true;
+  renderComposer(); renderKitchenList(); focusName();
+};
+$('#k-to-labels').onclick = () => { location.hash = '#labels'; window.scrollTo(0, 0); };
+
+function applyLang() {
+  document.documentElement.lang = klang;
+  $('#tab-kitchen').textContent = t('tabK');
+  $('#tab-labels').textContent = t('tabL');
+  $('#k-title').textContent = t('title');
+  $('#k-lede').textContent = t('lede');
+  $('#l-title').textContent = t('lTitle');
+  $('#l-lede').textContent = t('lLede');
+  $('#l-menus-h').textContent = t('menusH');
+  $('#back').textContent = t('allMenus');
+  $('#l-pdf').textContent = t('pdf');
+  const cur = LANGS.find((x) => x[0] === klang);
+  $('#lang-btn').innerHTML = FLAGS[klang] + '<span>' + cur[2] + '</span>';
+  $('#lang-btn').setAttribute('aria-label', cur[1] + ' (Language / Язык / Тіл)');
+  document.querySelectorAll('#lang-menu button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.l === klang)));
+  setKStatus(kStatus[0], kStatus[1]);
+  showKBanner(kBanner);
+  setLStatus(lStatus[0], lStatus[1]);
+  showLBanner(lBanner);
+}
+function setLang(l) {
+  if (!KT[l]) return;
+  klang = l; langChosen = true;
+  try { localStorage.setItem('ns-lang', l); } catch (e) {}
+  $('#langpick').hidden = true; $('#app').hidden = false;
+  applyLang();
+  route();
+}
+const FLAGS = {
+  en: '<span class="flag" aria-hidden="true"><svg viewBox="0 0 19 13" preserveAspectRatio="xMidYMid slice"><rect width="19" height="13" fill="#FFFFFF"/><g fill="#B22234"><rect y="0" width="19" height="1"/><rect y="2" width="19" height="1"/><rect y="4" width="19" height="1"/><rect y="6" width="19" height="1"/><rect y="8" width="19" height="1"/><rect y="10" width="19" height="1"/><rect y="12" width="19" height="1"/></g><rect width="8" height="7" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="1.6" cy="1.4" r=".4"/><circle cx="4" cy="1.4" r=".4"/><circle cx="6.4" cy="1.4" r=".4"/><circle cx="2.8" cy="3.5" r=".4"/><circle cx="5.2" cy="3.5" r=".4"/><circle cx="1.6" cy="5.6" r=".4"/><circle cx="4" cy="5.6" r=".4"/><circle cx="6.4" cy="5.6" r=".4"/></g></svg></span>',
+  kk: '<span class="flag" aria-hidden="true"><svg viewBox="0 0 12 8" preserveAspectRatio="xMidYMid slice"><rect width="12" height="8" fill="#00AFCA"/><circle cx="6" cy="3.4" r="1.25" fill="#FEC50C"/><circle cx="6" cy="3.4" r="1.8" fill="none" stroke="#FEC50C" stroke-width=".35" stroke-dasharray=".35 .3"/><path d="M3.9 5.6c.8-.45 1.4-.6 2.1-.6s1.3.15 2.1.6c-.7-.15-1.4-.2-2.1-.2s-1.4.05-2.1.2z" fill="#FEC50C"/></svg></span>',
+  ru: '<span class="flag" aria-hidden="true"><svg viewBox="0 0 9 6" preserveAspectRatio="xMidYMid slice"><rect width="9" height="2" fill="#FFFFFF"/><rect y="2" width="9" height="2" fill="#0039A6"/><rect y="4" width="9" height="2" fill="#D52B1E"/></svg></span>'
+};
+const LANGS = [['en', 'English', 'Eng'], ['kk', 'Қазақша', 'Қаз'], ['ru', 'Русский', 'Рус']];
+$('#lang-menu').innerHTML = LANGS.map(([l, name]) => '<button type="button" role="menuitemradio" data-l="' + l + '" lang="' + l + '">' + FLAGS[l] + '<span>' + name + '</span></button>').join('');
+document.querySelectorAll('#langpick button').forEach((b) => { const L = LANGS.find((x) => x[0] === b.dataset.l); b.innerHTML = FLAGS[L[0]] + '<span>' + L[1] + '</span>'; });
+function closeLangMenu(focusBtn) { $('#lang-menu').hidden = true; $('#lang-btn').setAttribute('aria-expanded', 'false'); if (focusBtn) $('#lang-btn').focus(); }
+$('#lang-btn').onclick = (e) => {
+  e.stopPropagation();
+  const open = $('#lang-menu').hidden;
+  $('#lang-menu').hidden = !open; $('#lang-btn').setAttribute('aria-expanded', String(open));
+  if (open) { const c = $('#lang-menu button[aria-checked="true"]') || $('#lang-menu button'); c.focus(); }
+};
+$('#lang-menu').addEventListener('keydown', (e) => {
+  const items = Array.from(document.querySelectorAll('#lang-menu button'));
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); closeLangMenu(true); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.langdd')) closeLangMenu(false); });
+document.querySelectorAll('#lang-menu button, #langpick button').forEach((b) => { b.onclick = () => { closeLangMenu(b.closest('#lang-menu') !== null); setLang(b.dataset.l); }; });
+
+/* ---------- Translation (runs automatically where Claude is available) ---------- */
+const labelOf = (id) => ({ ...(((remote && remote.labels) || {})[id] || {}), ...(memLabels[id] || {}) });
+const needsTr = (d) => { const lab = labelOf(d.id); return !(lab.en && lab.enFor === d.ru && lab.nameRu && lab.nameKk && lab.otherFor === (d.otherRu || '') && (!d.otherRu || 'otherDairy' in lab)); };
+const trKey = (menuId, d) => menuId + '|' + d.id + '|' + d.ru + '|' + d.otherRu;
+
+function scheduleTranslate() {
+  if (!sample || trStopped || !openId) return;
+  if (!dishesOf(remote).some((d) => needsTr(d) && !trTried.has(trKey(openId, d)))) return;
+  clearTimeout(trTimer);
+  trTimer = setTimeout(runTranslate, 1000);
+}
+
+async function runTranslate() {
+  if (trBusy) { scheduleTranslate(); return; }
+  const menuId = openId;
+  const dishes = dishesOf(remote).filter((d) => needsTr(d) && !trTried.has(trKey(menuId, d)));
+  if (!dishes.length || !sample) return;
+  dishes.forEach((d) => trTried.add(trKey(menuId, d)));
+  trBusy = true; trError = '';
+  if (view === 'labels') renderLabels();
+  const input = dishes.map((d) => ({ id: d.id, name: d.ru.trim(), other: splitOther(d.otherRu) }));
+  const prompt = 'You translate a canteen menu for buffet labels at an international campus in Kazakhstan. Dish names may be written in Russian, Kazakh or English.\n' +
+    'Rules:\n- "name": a short, natural English dish name in Title Case, at most 40 characters. Use the usual English name where one exists (Борщ -> Borscht, Плов -> Plov, Пельмени -> Pelmeni, Гречка с грибами -> Buckwheat with Mushrooms, Бешбармақ -> Beshbarmak). Add nothing that is not in the Russian name.\n' +
+    '- "other": translate each item to a short English ingredient name in sentence case, same order.\n' +
+    '- "otherNonVeg": true if any "other" item is or contains meat, poultry, fish, seafood, gelatin or egg; otherwise false.\n' +
+    '- "otherDairy": true if any "other" item is or contains milk, cream, butter, ghee, cheese, yogurt, kefir or another dairy product; otherwise false.\n' +
+    '- "ru": the same dish name in natural Russian. "kk": the same dish name in natural Kazakh (Cyrillic). Keep them short, like a menu.\n' +
+    'Return only JSON: {"dishes":[{"id":"...","name":"...","ru":"...","kk":"...","other":["..."],"otherNonVeg":false,"otherDairy":false}]}\n\nMenu:\n' + JSON.stringify(input);
+  try {
+    const out = await sample.json(prompt, { modelTier: 'quick' });
+    const list = (out && Array.isArray(out.dishes)) ? out.dishes : [];
+    for (const d of dishes) {
+      const r = list.find((x) => x && x.id === d.id);
+      if (!r || typeof r.name !== 'string' || !r.name.trim()) continue;
+      const other = Array.isArray(r.other) ? r.other.filter((x) => typeof x === 'string').map((x) => x.trim()).filter(Boolean) : [];
+      await writeLabel(d.id, { en: r.name.trim().slice(0, 60), enFor: d.ru, other, otherFor: d.otherRu || '', otherNv: !!r.otherNonVeg, otherDairy: !!r.otherDairy, nameRu: typeof r.ru === 'string' ? r.ru.trim().slice(0, 80) : '', nameKk: typeof r.kk === 'string' ? r.kk.trim().slice(0, 80) : '' }, menuId);
+    }
+  } catch (e) {
+    const code = (e && e.code) || 'unknown';
+    if (['not_granted', 'rate_limited', 'sampling_disabled', 'not_declared', 'session_expired', 'capability_disabled', 'capability_removed'].includes(code)) trStopped = true;
+    trError = code;
+  } finally {
+    trBusy = false;
+    if (view === 'labels') renderLabels();
+    scheduleTranslate();
+  }
+}
+
+async function writeLabel(id, patch, menuId = openId) {
+  if (menuId === openId) memLabels[id] = { ...(memLabels[id] || {}), ...patch };
+  if (view === 'labels' && menuId === openId) renderLabels();
+  if (!db || !remoteOf(menuId) || canWrite === false) return;
+  try { await db.doc('menus/' + menuId).update({ labels: { [id]: patch } }); }
+  catch (e) {
+    if (e && e.code === 'invalid_argument') { canWrite = false; showLBanner('readOnly'); }
+  }
+}
+
+/* ---------- Labels view ---------- */
+let lStatus = ['', null], lBanner = '';
+function setLStatus(k, a) { lStatus = [k || '', a]; $('#l-status').textContent = k ? t(k, a) : ''; }
+function showLBanner(k) { lBanner = k; const b = $('#l-banner'); b.textContent = k ? t(k) : ''; b.hidden = !k; }
+
+function dishModel(d) {
+  const lab = labelOf(d.id);
+  const nameOk = !!(lab.en && lab.enFor === d.ru);
+  const otherOk = lab.otherFor === (d.otherRu || '');
+  const otherList = otherOk ? (lab.other || []) : splitOther(d.otherRu);
+  const autoDiet = ((d.ing || []).some((k) => ING[k] && ING[k].nv) || (otherOk && !!lab.otherNv)) ? 'nonveg'
+    : ((d.ing || []).some((k) => DAIRY.has(k)) || (otherOk && !!lab.otherDairy)) ? 'dairy' : 'vegan';
+  const diet = autoDiet;
+  const chips = ORDER.filter((k) => (d.ing || []).includes(k)).map((k) => ({ ic: ING[k].ic, t: ING[k].en }))
+    .concat(otherList.map((x) => ({ ic: 'other', t: x })));
+  return { name: nameOk ? lab.en : d.ru, translated: nameOk && (otherOk || !d.otherRu), diet, autoDiet, override: DIETS[lab.diet] ? lab.diet : 'auto', chips };
+}
+
+const MARK = {
+  vegan: '<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="3" fill="#FFFFFF"/><rect x="5" y="5" width="24" height="24" rx="1.5" fill="none" stroke="#13703A" stroke-width="2.5"/><circle cx="17" cy="17" r="6.5" fill="#13703A"/></svg>',
+  nonveg: '<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="3" fill="#FFFFFF"/><rect x="5" y="5" width="24" height="24" rx="1.5" fill="none" stroke="#8A1A14" stroke-width="2.5"/><path d="M17 10 23.5 22h-13z" fill="#8A1A14"/></svg>',
+  dairy: '<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="3" fill="#FFFFFF"/><rect x="5" y="5" width="24" height="24" rx="1.5" fill="none" stroke="#6C2C88" stroke-width="2.5"/><path d="M17 9.5c3.1 3.9 5 6.6 5 8.9a5 5 0 0 1-10 0c0-2.3 1.9-5 5-8.9z" fill="#6C2C88"/></svg>'
+};
+
+function labelHTML(m, editable) {
+  return '<div class="lbl ' + m.diet + '">' +
+    '<div class="body"><div class="name' + (m.translated ? '' : ' untranslated') + '"' + (editable ? ' contenteditable="true" spellcheck="true" role="textbox" aria-label="' + esc(t('enNameAria')) + '"' : '') + '>' + esc(m.name) + '</div>' +
+    (m.chips.length ? '<div><p class="ing-h">INGREDIENTS</p><div class="chips">' + m.chips.map((c) => '<span class="chip">' + icon(c.ic) + '<span>' + esc(c.t) + '</span></span>').join('') + '</div></div>' : '') +
+    '</div>' +
+    '<div class="band">' + MARK[m.diet] + '<span class="diet">' + DIETS[m.diet].band + '</span></div>' +
+    '</div>';
+}
+
+function fitLabels(root) {
+  root.querySelectorAll('.lbl').forEach((l) => {
+    const b = l.querySelector('.body');
+    let s = 1, n = 1;
+    const set = () => { l.style.setProperty('--s', s); l.style.setProperty('--n', n); };
+    const over = () => b.scrollHeight > b.clientHeight + 1;
+    set();
+    while (over() && s > 0.7) { s = Math.round((s - 0.05) * 100) / 100; set(); }
+    while (over() && n > 0.75) { n = Math.round((n - 0.05) * 100) / 100; set(); }
+    while (over() && s > 0.5) { s = Math.round((s - 0.05) * 100) / 100; set(); }
+  });
+}
+
+function renderLabels() {
+  $('#l-home').hidden = !!openId;
+  $('#l-menu').hidden = !openId;
+  if (!openId) { if (!rowMode) renderLHome(); return; }
+  const grid = $('#l-grid');
+  if (grid.contains(document.activeElement)) { labelsRenderPending = true; return; }
+  labelsRenderPending = false;
+  $('#l-menu-title').textContent = openTitle();
+  const dishes = dishesOf(remote);
+  grid.replaceChildren();
+  $('#l-pdf').disabled = !dishes.length || !downloads;
+  if (!dishes.length) {
+    setLStatus(loaded ? 'noDishes' : 'loadingMenu');
+    return;
+  }
+  const pending = dishes.filter((d) => !dishModel(d).translated).length;
+  setLStatus('lstatus', { n: dishes.length, pending, busy: trBusy, sample: !!sample, err: trError, dl: !!downloads });
+
+  dishes.forEach((d) => {
+    const m = dishModel(d);
+    const slot = document.createElement('div'); slot.className = 'slot';
+    slot.innerHTML = labelHTML(m, true);
+    const nameEl = slot.querySelector('.name');
+    nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
+    nameEl.addEventListener('blur', () => {
+      const v = nameEl.textContent.replace(/\s+/g, ' ').trim();
+      if (v && v !== m.name) writeLabel(d.id, { en: v, enFor: d.ru });
+      if (labelsRenderPending) setTimeout(renderLabels, 0);
+    });
+    const ctrl = document.createElement('div'); ctrl.className = 'ctrl';
+    const ru = document.createElement('span'); ru.className = 'ru';
+    const lx = labelOf(d.id);
+    const loc = lx.enFor === d.ru ? (klang === 'ru' ? lx.nameRu : klang === 'kk' ? lx.nameKk : '') : '';
+    ru.textContent = loc ? t('localName', loc) : t('original', d.ru);
+    ctrl.append(ru);
+    if (!m.translated && !trBusy) { const f = document.createElement('span'); f.className = 'flag'; f.textContent = t('notTranslated'); ctrl.appendChild(f); }
+    slot.appendChild(ctrl);
+    grid.appendChild(slot);
+  });
+  fitLabels(grid);
+}
+
+function renderLHome() {
+  const list = $('#l-menus');
+  list.replaceChildren();
+  if (!menus.length) {
+    const p = document.createElement('p'); p.className = 'empty';
+    p.textContent = db ? (loaded ? t('lNoMenus') : t('loadingMenus')) : t('openInClaude');
+    list.appendChild(p); return;
+  }
+  menus.forEach((m) => list.appendChild(menuRow(m)));
+}
+
+/* ---------- PDF: A4, 6 labels per page, 10 x 8 cm each, with cut lines ---------- */
+$('#l-pdf').onclick = async () => {
+  const btn = $('#l-pdf');
+  const dishes = dishesOf(remote);
+  if (!dishes.length || !downloads) return;
+  if (!window.html2canvas || !window.jspdf) { setLStatus('pdfLibs'); return; }
+  btn.disabled = true; btn.textContent = t('makingPdf');
+  const stage = $('#pdf-stage');
+  try {
+    stage.innerHTML = dishes.map((d) => labelHTML(dishModel(d), false)).join('');
+    if (document.fonts) await document.fonts.ready;
+    fitLabels(stage);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const labels = Array.from(stage.querySelectorAll('.lbl'));
+    const X = 5, Y = 28.5, W = 100, H = 80;
+    for (let i = 0; i < labels.length; i++) {
+      if (i > 0 && i % 6 === 0) pdf.addPage();
+      const canvas = await window.html2canvas(labels[i], { scale: 3.15, backgroundColor: '#FFFFFF', logging: false });
+      const col = i % 2, row = Math.floor((i % 6) / 2);
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', X + col * W, Y + row * H, W, H, undefined, 'FAST');
+    }
+    const pages = Math.ceil(labels.length / 6);
+    pdf.setDrawColor(190, 190, 190); pdf.setLineWidth(0.2);
+    for (let p = 0; p < pages; p++) {
+      pdf.setPage(p + 1);
+      const onPage = Math.min(6, labels.length - p * 6);
+      for (let j = 0; j < onPage; j++) pdf.rect(X + (j % 2) * W, Y + Math.floor(j / 2) * H, W, H);
+    }
+    const slug = ((remote && remote.name) || '').toLowerCase().replace(/[^0-9a-z\u0400-\u04ff]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    await downloads.save({ filename: 'ns-labels-' + (menuDate(openId, remote) || 'menu') + (slug ? '-' + slug : '') + '.pdf', data: pdf.output('blob') });
+    setLStatus('pdfSaved');
+  } catch (e) {
+    if (!(e && e.code === 'declined')) setLStatus('pdfFail', (e && (e.code || e.message)) || 'error');
+  } finally {
+    stage.replaceChildren();
+    btn.disabled = false; btn.textContent = t('pdf');
+  }
+};
+
+/* ---------- Start ---------- */
+if (!langChosen) { $('#langpick').hidden = false; $('#app').hidden = true; }
+applyLang();
+route();
+(async () => {
+  if (!window.claude || typeof window.claude.use !== 'function') {
+    showKBanner('noDb');
+    showLBanner('openInClaude');
+    route();
+    return;
+  }
+  [db, sample, downloads, user] = await Promise.all(['db', 'sample', 'downloads', 'user'].map((n) => window.claude.use(n).catch(() => null)));
+  if (user) { try { const c = await user.can('data.write'); if (c === false) canWrite = false; } catch (e) {} }
+  if (!db) { showKBanner('noDb'); showLBanner('noDb'); }
+  else if (canWrite === false) showKBanner('noAccess');
+  subscribeMenus();
+  route();
+  if (document.fonts) document.fonts.ready.then(() => { if (view === 'labels') renderLabels(); });
+})();
+</script>
+</body>
+</html>
