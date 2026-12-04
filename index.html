@@ -6,12 +6,12 @@
 <title>NS buffet labels</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 /* ---------- NS Web App design language (Figma: NS Web App / Updates) ---------- */
-/* Suisse Works is a licensed font: put SuisseWorks-Medium.woff2 in /fonts. Until then, Georgia is used. */
+/* Suisse Works (Swiss Typefaces, licensed) served from /fonts. Latin only. */
 @font-face { font-family: "Suisse Works"; font-style: normal; font-weight: 500; font-display: swap;
   src: local("Suisse Works Medium"), local("SuisseWorks-Medium"), url("/fonts/SuisseWorks-Medium.woff2") format("woff2"), url("/fonts/SuisseWorks-Medium.woff") format("woff"); }
 :root {
@@ -25,7 +25,7 @@
   --shadow-xs: 0 1px 2px rgba(10, 13, 18, .05);
   --shadow-lg: 0 12px 16px -4px rgba(10, 13, 18, .08), 0 4px 6px -2px rgba(10, 13, 18, .03), 0 2px 2px -1px rgba(10, 13, 18, .04);
   --btn-dark-inset: inset 0 -3px 0 0 #000000, inset 0 3px 0 0 rgba(255, 255, 255, .15);
-  --serif: "Suisse Works", Georgia, serif;
+  --serif: "Suisse Works", "Source Serif 4", Georgia, serif; /* Suisse Works has no Cyrillic: ru/kk titles use Source Serif 4 */
   --veg: #13703A; --dairy: #6C2C88; --nonveg: #8A1A14;
   --paper: #FFFFFF; --paper-ink: #131316; --paper-muted: #6B6B6B; --paper-chip: #F3F2EF;
   color-scheme: light;
