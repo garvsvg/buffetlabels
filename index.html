@@ -185,6 +185,10 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
 .medit .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .medit .err { margin: 0; }
 .medit .btn { min-height: 44px; }
+.trash-note { color: var(--iron-500); font-size: 14px; line-height: 20px; margin: -4px 0 12px; }
+.mcard.trashed { background: var(--iron-50); }
+.mcard.trashed:hover { border-color: var(--iron-300); }
+.mcard.trashed .err { flex-basis: 100%; margin: 0; padding: 0 20px 16px; }
 
 /* Dishes in an open menu */
 .item { display: flex; gap: 12px; justify-content: space-between; align-items: center; background: var(--white); border: 1px solid var(--iron-300); border-radius: 16px; padding: 16px 16px 16px 20px; margin-bottom: 12px; }
@@ -299,6 +303,7 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
       </section>
       <h2 class="list-h" id="k-menus-h"></h2>
       <div id="k-menus"></div>
+      <div id="k-trash"></div>
     </div>
 
     <div id="k-menu" hidden>
@@ -324,6 +329,7 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
     <div id="l-home">
       <h2 class="list-h" id="l-menus-h"></h2>
       <div id="l-menus"></div>
+      <div id="l-trash"></div>
     </div>
     <div id="l-menu" hidden>
       <h2 class="menu-title" id="l-menu-title"></h2>
@@ -402,7 +408,7 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
   async function poll(onError) {
     try {
       var j = await call('/api/menus');
-      var snap = { metadata: { fromCache: false }, docs: (j.menus || []).map(function (m) { return { id: m.id, exists: true, data: function () { return m.data; } }; }) };
+      var snap = { metadata: { fromCache: false }, trash: j.trash || [], docs: (j.menus || []).map(function (m) { return { id: m.id, exists: true, data: function () { return m.data; } }; }) };
       listeners.forEach(function (l) { l(snap); });
       return true;
     } catch (e) { if (onError && e.code !== 'unauthenticated') onError(e); return false; }
@@ -436,7 +442,8 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 
       return {
         set: function (data) { return call('/api/menus', { op: 'set', id: id, data: data }).then(refresh); },
         update: function (patch) { return call('/api/menus', { op: 'update', id: id, patch: patch }).then(refresh); },
-        delete: function () { return call('/api/menus', { op: 'delete', id: id }).then(refresh); }
+        delete: function () { return call('/api/menus', { op: 'delete', id: id }).then(refresh); },
+        restore: function () { return call('/api/menus', { op: 'restore', id: id }).then(refresh); }
       };
     }
   };
@@ -589,7 +596,8 @@ const KT = {
     newMenu: 'Новое меню', createMenu: 'Создать меню', menusH: 'Сохранённые меню', noMenus: 'Меню пока нет. Создайте первое выше.',
     dishCount: (n) => n ? n + ' ' + plural(n) : 'Блюд пока нет', allMenus: 'Все меню', pickDate: 'Выберите дату.',
     menuName: 'Название меню', menuNamePh: 'Например: Обед в среду', needMenuName: 'Введите название меню.', menuWhen: 'Дата', save: 'Сохранить',
-    delConfirm: (n) => 'Удалить это меню' + (n ? ' и ' + n + ' ' + plural(n) : '') + '? Это нельзя отменить.', delYes: 'Удалить меню', exists: 'Меню на этот день и приём пищи уже есть.',
+    delConfirm: (n) => 'Удалить это меню' + (n ? ' и ' + n + ' ' + plural(n) : '') + '? Его можно восстановить из «Недавно удалённых» в течение 30 дней.', delYes: 'Удалить меню',
+    trashH: 'Недавно удалённые', trashNote: 'Удалённые меню хранятся здесь 30 дней, потом удаляются навсегда.', restore: 'Восстановить', deletedOn: (d) => 'Удалено ' + d, restoreExists: 'Это меню уже есть среди сохранённых.', exists: 'Меню на этот день и приём пищи уже есть.',
     newDish: 'Новое блюдо', nextDish: 'Следующее блюдо', editDish: 'Изменить блюдо', cancel: 'Отмена',
     add: 'Добавить блюдо', addBtn: '+ Добавить блюдо', toLabels: 'Посмотреть и скачать этикетки', saveEdit: 'Сохранить изменения', needName: 'Введите название блюда.',
     edit: 'Изменить', del: 'Удалить', untitled: 'Без названия', noIng: 'Ингредиенты не отмечены',
@@ -625,7 +633,8 @@ const KT = {
     newMenu: 'Жаңа мәзір', createMenu: 'Мәзір жасау', menusH: 'Сақталған мәзірлер', noMenus: 'Мәзір әлі жоқ. Біріншісін жоғарыда жасаңыз.',
     dishCount: (n) => n ? n + ' тағам' : 'Тағам әлі жоқ', allMenus: 'Барлық мәзірлер', pickDate: 'Күнді таңдаңыз.',
     menuName: 'Мәзір атауы', menuNamePh: 'Мысалы: Сәрсенбідегі түскі ас', needMenuName: 'Мәзір атауын жазыңыз.', menuWhen: 'Күні', save: 'Сақтау',
-    delConfirm: (n) => 'Бұл мәзірді' + (n ? ' және ' + n + ' тағамды' : '') + ' жою керек пе? Мұны қайтару мүмкін емес.', delYes: 'Мәзірді жою', exists: 'Бұл күн мен асқа мәзір бұрыннан бар.',
+    delConfirm: (n) => 'Бұл мәзірді' + (n ? ' және ' + n + ' тағамды' : '') + ' жою керек пе? Оны 30 күн ішінде «Жақында жойылғандар» бөлімінен қалпына келтіруге болады.', delYes: 'Мәзірді жою',
+    trashH: 'Жақында жойылғандар', trashNote: 'Жойылған мәзірлер мұнда 30 күн сақталады, содан кейін біржола жойылады.', restore: 'Қалпына келтіру', deletedOn: (d) => d + ' жойылды', restoreExists: 'Бұл мәзір сақталғандардың арасында бар.', exists: 'Бұл күн мен асқа мәзір бұрыннан бар.',
     newDish: 'Жаңа тағам', nextDish: 'Келесі тағам', editDish: 'Тағамды өзгерту', cancel: 'Болдырмау',
     add: 'Тағам қосу', addBtn: '+ Тағам қосу', toLabels: 'Этикеткаларды көру және жүктеу', saveEdit: 'Өзгерістерді сақтау', needName: 'Тағамның атауын жазыңыз.',
     edit: 'Өзгерту', del: 'Жою', untitled: 'Атауы жоқ', noIng: 'Құрамы белгіленбеген',
@@ -661,7 +670,8 @@ const KT = {
     newMenu: 'New menu', createMenu: 'Create menu', menusH: 'Saved menus', noMenus: 'No menus yet. Create the first one above.',
     dishCount: (n) => n ? n + (n === 1 ? ' dish' : ' dishes') : 'No dishes yet', allMenus: 'All menus', pickDate: 'Choose a date.',
     menuName: 'Menu name', menuNamePh: 'For example: Wednesday lunch', needMenuName: 'Type a menu name.', menuWhen: 'Date', save: 'Save',
-    delConfirm: (n) => 'Delete this menu' + (n ? ' and its ' + n + (n === 1 ? ' dish' : ' dishes') : '') + '? This can’t be undone.', delYes: 'Delete menu', exists: 'A menu for that day and meal already exists.',
+    delConfirm: (n) => 'Delete this menu' + (n ? ' and its ' + n + (n === 1 ? ' dish' : ' dishes') : '') + '? You can restore it from Recently deleted for 30 days.', delYes: 'Delete menu',
+    trashH: 'Recently deleted', trashNote: 'Deleted menus stay here for 30 days, then they are removed for good.', restore: 'Restore', deletedOn: (d) => 'Deleted ' + d, restoreExists: 'This menu is already in your saved menus.', exists: 'A menu for that day and meal already exists.',
     newDish: 'New dish', nextDish: 'Next dish', editDish: 'Edit dish', cancel: 'Cancel',
     add: 'Add dish', addBtn: '+ Add dish', toLabels: 'View and download labels', saveEdit: 'Save changes', needName: 'Type the dish name.',
     edit: 'Edit', del: 'Delete', untitled: 'No name', noIng: 'No ingredients ticked',
@@ -697,6 +707,7 @@ const t = (k, a) => { const v = KT[klang][k]; return typeof v === 'function' ? v
 /* ---------- State ---------- */
 let view = 'kitchen';
 let menus = [];             // [{id, data}] from the store, newest first
+let trash = [];             // [{id, deletedAt, data}] deleted in the last 30 days, newest first
 let openId = null;          // open menu, "YYYY-MM-DD_lunch"
 let remote = null;          // the open menu's document
 let local = { dishes: [] }; // kitchen's working copy of the open menu
@@ -769,6 +780,7 @@ function subscribeMenus() {
   try { q = db.collection('menus').orderBy('date', 'desc').limit(60); } catch (e) { return; }
   q.onSnapshot((snap) => {
     if (!snap.metadata.fromCache) { clearTimeout(loadTimer); loaded = true; }
+    trash = (snap.trash || []).slice().sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')));
     menus = snap.docs.map((d) => ({ id: d.id, data: d.data() }))
       .sort((a, b) => { const da = menuDate(a.id, a.data), dbb = menuDate(b.id, b.data); if (da !== dbb) return da < dbb ? 1 : -1; return String(b.data.createdAt || b.data.updatedAt || '').localeCompare(String(a.data.createdAt || a.data.updatedAt || '')); });
     onData();
@@ -947,10 +959,54 @@ async function deleteMenu(m, btn, err) {
   try {
     await db.doc('menus/' + m.id).delete();
     menus = menus.filter((x) => x.id !== m.id);
+    if (!trash.some((x) => x.id === m.id)) trash.unshift({ id: m.id, deletedAt: new Date().toISOString(), data: m.data });
     rowMode = null; rerenderHomes();
   } catch (e) {
     btn.disabled = false;
     err.textContent = (e && e.code === 'invalid_argument') ? t('noAccess') : t('netErr');
+    err.hidden = false;
+  }
+}
+
+/* ---------- Recently deleted (kept 30 days on the server) ---------- */
+function shortDay(iso) {
+  const dt = new Date(iso);
+  if (isNaN(dt)) return '';
+  if (klang === 'kk') return dt.getDate() + ' ' + KK_MONTHS[dt.getMonth()];
+  return dt.toLocaleDateString(KT[klang].locale, { day: 'numeric', month: 'long' });
+}
+function trashRow(e) {
+  const wrap = el('div', 'mcard trashed');
+  const name = (e.data && e.data.name) || '';
+  const dt = menuTitle(e.id, klang, e.data);
+  const main = el('div', 'mrow-main');
+  main.appendChild(el('span', 'mrow-t', name || dt));
+  main.appendChild(el('span', 'mrow-s', (name && dt ? dt + '. ' : '') + t('deletedOn', shortDay(e.deletedAt)) + '. ' + t('dishCount', dishesOf(e.data).length)));
+  const acts = el('div', 'mrow-acts');
+  const b = iconBtn('edit', t('restore'));
+  const err = el('p', 'err'); err.hidden = true;
+  b.onclick = () => restoreMenu(e, b, err);
+  acts.appendChild(b);
+  wrap.append(main, acts, err);
+  return wrap;
+}
+function renderTrash(root) {
+  root.replaceChildren();
+  if (!trash.length) return;
+  root.append(el('h2', 'list-h', t('trashH')), el('p', 'trash-note', t('trashNote')));
+  trash.forEach((e) => root.appendChild(trashRow(e)));
+}
+async function restoreMenu(e, btn, err) {
+  if (!db) { err.textContent = t('noDb'); err.hidden = false; return; }
+  btn.disabled = true;
+  try {
+    await db.doc('menus/' + e.id).restore();
+    trash = trash.filter((x) => x.id !== e.id);
+    if (!remoteOf(e.id)) menus.unshift({ id: e.id, data: e.data });
+    rerenderHomes();
+  } catch (x) {
+    btn.disabled = false;
+    err.textContent = (x && x.code === 'exists') ? t('restoreExists') : (x && x.code === 'invalid_argument') ? t('noAccess') : t('netErr');
     err.hidden = false;
   }
 }
@@ -965,6 +1021,7 @@ function renderKHome() {
   const di = $('#k-new-date'); di.value = newDate;
   di.onchange = () => { newDate = di.value; $('#k-new-err').hidden = true; };
   $('#k-menus-h').textContent = t('menusH');
+  renderTrash($('#k-trash'));
   const list = $('#k-menus');
   list.replaceChildren();
   if (!menus.length) {
@@ -1328,6 +1385,7 @@ function renderLabels() {
 }
 
 function renderLHome() {
+  renderTrash($('#l-trash'));
   const list = $('#l-menus');
   list.replaceChildren();
   if (!menus.length) {
